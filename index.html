@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIVITAS v4 — DSU Modul Operațional</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg: #0d1117; --bg2: #161b22; --bg3: #1c2128; --bg4: #21262d;
+  --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.15); --border3: rgba(255,255,255,0.25);
+  --text: #e6edf3; --text2: #8b949e; --text3: #484f58;
+  --accent: #f78166; --accent2: #79c0ff; --green: #3fb950; --yellow: #e3b341;
+  --red: #f85149; --purple: #bc8cff; --orange: #f0883e; --teal: #39d2c0;
+  --mono: 'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+  --l-bg: #f8f9fa; --l-bg2: #ffffff; --l-border: #e9ecef; --l-text: #1a1a2e;
+  --l-text2: #6c757d; --l-primary: #1a1a2e; --l-accent: #2563eb;
+  --cap-color: #2563eb; --mat-color: #7c3aed; --srv-color: #059669; --exp-color: #d97706;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* ═══ LOGIN ═══ */
+#screen-login {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1c2128 100%);
+  position: relative; overflow: hidden;
+}
+#screen-login::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 30% 70%, rgba(247,129,102,0.05) 0%, transparent 50%),
+              radial-gradient(circle at 70% 30%, rgba(121,192,255,0.05) 0%, transparent 50%);
+}
+.login-box { position: relative; z-index: 2; width: 520px; background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+.login-logo { text-align: center; margin-bottom: 32px; }
+.login-logo-mark { width: 48px; height: 48px; background: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 16px; font-weight: 600; color: #0d1117; margin-bottom: 12px; }
+.login-logo-text { font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: 4px; }
+.login-logo-sub { font-size: 11px; color: var(--text2); letter-spacing: 2px; margin-top: 4px; }
+.login-label { font-size: 11px; font-weight: 600; color: var(--text2); letter-spacing: 1px; margin-bottom: 12px; }
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.role-card { background: var(--bg3); border: 1.5px solid var(--border2); border-radius: 8px; padding: 16px; cursor: pointer; transition: all 0.2s; text-align: center; }
+.role-card:hover { border-color: var(--accent); background: var(--bg4); transform: translateY(-2px); }
+.role-card.selected { border-color: var(--accent); background: rgba(247,129,102,0.1); }
+.role-icon { font-size: 24px; margin-bottom: 8px; }
+.role-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.role-desc { font-size: 10px; color: var(--text2); line-height: 1.4; }
+.login-input { width: 100%; background: var(--bg3); border: 1.5px solid var(--border2); border-radius: 6px; padding: 10px 14px; color: var(--text); font-size: 13px; font-family: var(--mono); outline: none; margin-bottom: 12px; }
+.login-input:focus { border-color: var(--accent); }
+.login-input::placeholder { color: var(--text3); }
+.login-btn { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; }
+.login-btn:hover { background: #e06550; }
+.login-version { text-align: center; margin-top: 16px; font-size: 9px; color: var(--text3); font-family: var(--mono); }
+
+/* ═══ NAV ═══ */
+nav { display: none; align-items: center; background: var(--bg2); border-bottom: 1px solid var(--border2); height: 52px; position: sticky; top: 0; z-index: 1000; }
+nav.visible { display: flex; }
+.nav-logo { padding: 0 20px; height: 100%; display: flex; align-items: center; border-right: 1px solid var(--border2); gap: 10px; }
+.logo-mark { width: 28px; height: 28px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 11px; font-weight: 500; color: #0d1117; }
+.logo-text { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 2px; }
+.logo-sub { font-size: 10px; color: var(--text2); letter-spacing: 1px; }
+.nav-tabs { display: flex; height: 100%; }
+.nav-tab { padding: 0 20px; height: 100%; display: flex; align-items: center; font-size: 12px; font-weight: 500; letter-spacing: 0.5px; cursor: pointer; border-right: 1px solid var(--border); color: var(--text2); transition: all 0.15s; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.nav-tab:hover { color: var(--text); background: var(--bg3); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-tab .badge { margin-left: 6px; background: var(--red); color: white; border-radius: 10px; padding: 1px 6px; font-size: 9px; font-weight: 700; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 12px; padding: 0 20px; }
+.status-pill { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--green); background: rgba(63,185,80,0.1); border: 1px solid rgba(63,185,80,0.3); padding: 3px 10px; border-radius: 2px; }
+.pulse { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+.event-badge { font-family: var(--mono); font-size: 10px; background: rgba(247,129,102,0.15); border: 1px solid rgba(247,129,102,0.4); color: var(--accent); padding: 3px 10px; border-radius: 2px; display: flex; align-items: center; gap: 6px; }
+.event-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 1s infinite; }
+.nav-user { display: flex; align-items: center; gap: 8px; padding: 4px 10px; background: var(--bg3); border-radius: 4px; }
+.nav-user-role { font-size: 9px; color: var(--accent); font-family: var(--mono); letter-spacing: 0.5px; }
+.nav-user-name { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+.nav-logout { font-size: 10px; color: var(--text3); cursor: pointer; padding: 4px 8px; }
+.nav-logout:hover { color: var(--red); }
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ═══ POA FORM (Light) ═══ */
+#screen-poa { min-height: calc(100vh - 52px); background: var(--l-bg); color: var(--l-text); }
+#screen-poa.active { display: block; }
+.poa-header { background: var(--l-primary); color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+.poa-title { font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+.poa-subtitle { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 2px; font-family: var(--mono); }
+.poa-incident { background: rgba(248,81,73,0.2); border: 1px solid rgba(248,81,73,0.5); padding: 8px 14px; border-radius: 4px; text-align: right; }
+.poa-incident-label { font-size: 9px; color: rgba(255,255,255,0.5); letter-spacing: 1px; }
+.poa-incident-type { font-size: 13px; font-weight: 600; color: #f85149; }
+.poa-incident-loc { font-size: 10px; color: rgba(255,255,255,0.6); font-family: var(--mono); }
+.stepper { display: flex; background: white; border-bottom: 2px solid #e9ecef; padding: 0 24px; }
+.step { display: flex; align-items: center; gap: 8px; padding: 14px 20px 14px 0; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+.step-num { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: #e9ecef; color: var(--l-text2); }
+.step-label { font-size: 12px; font-weight: 500; color: var(--l-text2); }
+.step.active .step-num { background: var(--l-primary); color: white; }
+.step.active .step-label { color: var(--l-primary); }
+.step.active { border-bottom-color: var(--l-primary); }
+.step.done .step-num { background: var(--green); color: white; }
+.step.done .step-label { color: var(--green); }
+.step-arrow { color: #dee2e6; margin-right: 20px; display: flex; align-items: center; }
+.poa-content { padding: 24px; max-width: 960px; margin: 0 auto; }
+.form-section { background: white; border-radius: 8px; border: 1px solid #e9ecef; margin-bottom: 16px; overflow: hidden; }
+.form-section-header { padding: 14px 20px; background: #f8f9fa; border-bottom: 1px solid #e9ecef; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; color: #495057; display: flex; align-items: center; gap: 8px; }
+.section-icon { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+.form-body { padding: 20px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 11px; font-weight: 600; color: #495057; letter-spacing: 0.3px; }
+.form-input, .form-select, .form-textarea {
+  border: 1.5px solid #dee2e6; border-radius: 6px; padding: 10px 12px; font-size: 13px;
+  font-family: var(--mono); background: white; color: var(--l-text); outline: none; transition: border-color 0.15s;
+}
+.form-textarea { font-family: var(--sans); resize: vertical; min-height: 60px; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--l-primary); }
+.form-input.filled { background: #f0fff4; border-color: var(--green); }
+.gps-row { display: flex; gap: 8px; }
+.gps-btn { padding: 10px 14px; background: var(--l-primary); color: white; border: none; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.radius-row { display: flex; align-items: center; gap: 12px; }
+.radius-slider { flex: 1; accent-color: var(--l-primary); }
+.radius-val { font-family: var(--mono); font-size: 13px; font-weight: 600; min-width: 50px; }
+.access-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.access-tag { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid #dee2e6; border-radius: 6px; cursor: pointer; transition: all 0.15s; font-size: 11px; font-weight: 500; color: #495057; }
+.access-tag:hover { border-color: var(--l-primary); }
+.access-tag.selected { background: #e8f0fe; border-color: #2563eb; color: #2563eb; }
+.access-tag .tag-check { width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid #dee2e6; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+.access-tag.selected .tag-check { background: #2563eb; border-color: #2563eb; color: white; }
+
+/* ═══ CAPABILITY TYPE DOTS (v4: colored dots instead of text badges) ═══ */
+.cap-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; flex-shrink: 0; vertical-align: middle; }
+.cap-dot-cap { background: var(--cap-color); }
+.cap-dot-mat { background: var(--mat-color); }
+.cap-dot-srv { background: var(--srv-color); }
+.cap-dot-exp { background: var(--exp-color); }
+.cap-dot-lg { width: 12px; height: 12px; }
+.cap-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 10px; color: #6c757d; align-items: center; }
+.cap-legend-item { display: flex; align-items: center; gap: 4px; }
+/* dark-theme dots */
+.dark .cap-dot-cap, .cap-dot-cap-d { background: #4d8ef7; }
+.cap-dot-mat-d { background: #a370f7; }
+.cap-dot-srv-d { background: #2dd4a8; }
+.cap-dot-exp-d { background: #f7a94d; }
+
+/* Cap grid */
+.cap-search { display: flex; gap: 8px; margin-bottom: 16px; }
+.cap-search-input { flex: 1; border: 1.5px solid #dee2e6; border-radius: 6px; padding: 10px 14px; font-size: 13px; outline: none; }
+.cap-search-input:focus { border-color: var(--l-primary); }
+.cap-categories { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.cap-cat { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; cursor: pointer; border: 1.5px solid #dee2e6; color: var(--l-text2); transition: all 0.15s; }
+.cap-cat.active { background: var(--l-primary); color: white; border-color: var(--l-primary); }
+.cap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 400px; overflow-y: auto; }
+.cap-card { border: 1.5px solid #dee2e6; border-radius: 8px; padding: 12px 14px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+.cap-card:hover { border-color: var(--l-primary); background: #f8f9fa; }
+.cap-card.selected { border-color: var(--l-primary); background: #f0f4ff; }
+.cap-card.hidden { display: none; }
+.cap-icon { font-size: 20px; }
+.cap-name { font-size: 12px; font-weight: 600; color: var(--l-text); display: flex; align-items: center; }
+.cap-sub { font-size: 10px; color: var(--l-text2); margin-top: 1px; }
+.cap-rnc { font-size: 9px; color: #adb5bd; font-family: var(--mono); margin-top: 2px; }
+.cap-check { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #dee2e6; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+.cap-card.selected .cap-check { background: var(--l-primary); border-color: var(--l-primary); color: white; }
+.selected-caps { margin-top: 16px; }
+.selected-cap-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f0f4ff; border: 1px solid #c7d7ff; border-radius: 6px; margin-bottom: 8px; }
+.cap-qty { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.qty-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #dee2e6; background: white; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.qty-val { font-family: var(--mono); font-weight: 600; font-size: 14px; min-width: 24px; text-align: center; }
+.urgency-sel { padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; border: 1px solid; cursor: pointer; }
+.urgency-immediate { background: rgba(248,81,73,0.1); border-color: rgba(248,81,73,0.5); color: #f85149; }
+.urgency-1h { background: rgba(227,179,65,0.1); border-color: rgba(227,179,65,0.5); color: #e3b341; }
+.urgency-4h { background: rgba(121,192,255,0.1); border-color: rgba(121,192,255,0.5); color: #79c0ff; }
+.remove-cap { color: #adb5bd; cursor: pointer; font-size: 16px; margin-left: 8px; }
+.remove-cap:hover { color: var(--red); }
+
+/* Confirm summary */
+.confirm-summary { background: var(--l-primary); color: white; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+.confirm-title { font-size: 11px; letter-spacing: 1px; color: rgba(255,255,255,0.5); margin-bottom: 12px; }
+.confirm-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.confirm-row:last-child { border: none; }
+.confirm-key { font-size: 11px; color: rgba(255,255,255,0.5); min-width: 140px; }
+.confirm-val { font-size: 13px; font-weight: 500; font-family: var(--mono); text-align: right; max-width: 500px; }
+
+/* Partner sort */
+.sort-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: #e9ecef; border-radius: 6px; padding: 3px; }
+.sort-tab { flex: 1; padding: 8px 12px; border-radius: 4px; font-size: 11px; font-weight: 600; text-align: center; cursor: pointer; transition: all 0.15s; color: var(--l-text2); }
+.sort-tab.active { background: white; color: var(--l-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.partner-list { max-height: 400px; overflow-y: auto; }
+.partner-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #e9ecef; border-radius: 8px; margin-bottom: 8px; transition: all 0.15s; }
+.partner-card:hover { border-color: var(--l-primary); }
+.partner-rank { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-family: var(--mono); flex-shrink: 0; }
+.partner-rank.fast { background: rgba(63,185,80,0.15); color: var(--green); }
+.partner-rank.med { background: rgba(227,179,65,0.15); color: #b8860b; }
+.partner-rank.slow { background: rgba(139,148,158,0.15); color: var(--l-text2); }
+.partner-info { flex: 1; min-width: 0; }
+.partner-name { font-size: 12px; font-weight: 600; }
+.partner-inferred { font-size: 8px; color: #adb5bd; font-family: var(--mono); letter-spacing: 0.3px; background: #f1f3f5; padding: 1px 4px; border-radius: 2px; margin-left: 4px; vertical-align: middle; }
+.partner-caps { font-size: 10px; color: var(--l-text2); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.partner-metrics { display: flex; gap: 16px; }
+.partner-metric { text-align: center; }
+.partner-metric-val { font-size: 13px; font-weight: 600; font-family: var(--mono); }
+.partner-metric-label { font-size: 9px; color: var(--l-text2); }
+.partner-contact { padding: 6px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; border: 1px solid #dee2e6; cursor: pointer; transition: all 0.15s; background: white; white-space: nowrap; }
+.partner-contact:hover { background: var(--l-primary); color: white; border-color: var(--l-primary); }
+/* Per-org message preview */
+.partner-msg-toggle { font-size: 9px; color: var(--l-accent); cursor: pointer; margin-top: 4px; text-decoration: underline; }
+.partner-msg { display: none; margin-top: 6px; padding: 8px 10px; background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 4px; font-size: 10px; color: #495057; font-family: var(--mono); line-height: 1.5; white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
+.partner-msg.open { display: block; }
+
+.submit-btn { width: 100%; padding: 16px; background: #f85149; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; }
+.submit-btn:hover { background: #da3633; transform: translateY(-1px); }
+.step-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
+.btn-next { padding: 11px 24px; background: var(--l-primary); color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-next:hover { background: #2d2d4e; }
+.btn-back { padding: 11px 24px; background: transparent; color: var(--l-text2); border: 1.5px solid #dee2e6; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.btn-back:hover { border-color: var(--l-primary); color: var(--l-primary); }
+
+/* ═══ DASHBOARD ═══ */
+#screen-dash { min-height: calc(100vh - 52px); background: var(--bg); padding: 20px; gap: 16px; }
+#screen-dash.active { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto auto 1fr; }
+.dash-topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.event-card { background: var(--bg2); border: 1px solid var(--border2); border-radius: 6px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: border-color 0.15s; }
+.event-card:hover { border-color: var(--accent); }
+.event-card.active-ev { border-color: var(--red); }
+.ev-type { font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text2); }
+.ev-name { font-size: 13px; font-weight: 500; margin-top: 2px; }
+.ev-loc { font-size: 10px; color: var(--text2); font-family: var(--mono); }
+.ev-status { padding: 3px 8px; border-radius: 2px; font-size: 10px; font-weight: 600; font-family: var(--mono); }
+.ev-status.active-s { background: rgba(248,81,73,0.15); color: var(--red); border: 1px solid rgba(248,81,73,0.3); }
+.ev-status.ok-s { background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+.dash-filters { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.filter-btn { padding: 5px 12px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; cursor: pointer; border: 1px solid var(--border2); color: var(--text2); background: transparent; font-family: var(--mono); transition: all 0.15s; }
+.filter-btn.active { background: var(--accent2); color: var(--bg); border-color: var(--accent2); }
+.filter-btn:hover:not(.active) { border-color: var(--text2); color: var(--text); }
+.kpi-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; }
+.kpi-label { font-size: 9px; font-weight: 600; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; }
+.kpi-val { font-family: var(--mono); font-size: 26px; font-weight: 300; margin: 4px 0 2px; }
+.kpi-sub { font-size: 10px; color: var(--text2); }
+.dash-map-container { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; min-height: 350px; }
+.dash-map-header { padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text2); }
+#dashLeafletMap { height: 320px; width: 100%; }
+.dash-orgs { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.dash-table-header { padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text2); }
+.table-sort-tabs { margin-left: auto; display: flex; gap: 4px; }
+.table-sort-tab { padding: 3px 8px; border-radius: 3px; font-size: 9px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); color: var(--text3); transition: all 0.15s; }
+.table-sort-tab.active { background: var(--accent2); color: var(--bg); border-color: var(--accent2); }
+.org-table { width: 100%; }
+.org-row { display: grid; grid-template-columns: 1.8fr 0.7fr 0.7fr 1.5fr 0.7fr 0.7fr 70px; padding: 9px 16px; border-bottom: 1px solid var(--border); font-size: 11px; align-items: center; transition: background 0.1s; }
+.org-row:hover { background: var(--bg3); }
+.org-row-header { color: var(--text3); font-size: 9px; letter-spacing: 0.5px; font-weight: 600; }
+.org-row.filter-hidden { display: none; }
+.org-name { font-weight: 500; }
+.org-dist { font-family: var(--mono); color: var(--text2); }
+.org-resp-time { font-family: var(--mono); font-size: 10px; }
+.org-cap { color: var(--text2); font-size: 10px; line-height: 1.6; }
+.org-eta { font-family: var(--mono); }
+.org-status-badge { padding: 2px 7px; border-radius: 2px; font-size: 9px; font-weight: 600; font-family: var(--mono); letter-spacing: 0.3px; text-align: center; display: inline-block; }
+.st-confirmed { background: rgba(63,185,80,0.15); color: var(--green); }
+.st-pending { background: rgba(227,179,65,0.15); color: var(--yellow); }
+.st-transit { background: rgba(121,192,255,0.15); color: var(--accent2); }
+.st-declined { background: rgba(248,81,73,0.15); color: var(--red); }
+.st-arrived { background: rgba(188,140,255,0.15); color: var(--purple); }
+.org-contact-btn { padding: 3px 6px; border-radius: 3px; font-size: 9px; border: 1px solid var(--border2); color: var(--text2); cursor: pointer; background: transparent; transition: all 0.15s; margin-right: 4px; }
+.org-contact-btn:hover { background: var(--accent2); color: var(--bg); border-color: var(--accent2); }
+.org-cancel-btn { padding: 3px 6px; border-radius: 3px; font-size: 9px; border: 1px solid rgba(248,81,73,0.3); color: var(--red); cursor: pointer; background: transparent; transition: all 0.15s; }
+.org-cancel-btn:hover { background: rgba(248,81,73,0.2); }
+
+/* Sidebar */
+.dash-sidebar { display: flex; flex-direction: column; gap: 16px; }
+.sidebar-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.sidebar-header { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text2); display: flex; align-items: center; justify-content: space-between; }
+.escalade-panel { padding: 16px; }
+.countdown-display { background: var(--bg3); border-radius: 6px; padding: 12px; text-align: center; margin-bottom: 12px; border: 1px solid var(--border2); }
+.countdown-label { font-size: 9px; color: var(--text2); letter-spacing: 1px; margin-bottom: 4px; }
+.countdown-val { font-family: var(--mono); font-size: 32px; font-weight: 300; color: var(--yellow); }
+.countdown-sub { font-size: 9px; color: var(--text3); margin-top: 2px; }
+.countdown-val.paused { color: var(--text3); animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.layer-status { margin-bottom: 12px; }
+.ls-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.ls-name { font-size: 11px; font-weight: 600; }
+.ls-state { font-size: 9px; font-family: var(--mono); padding: 2px 6px; border-radius: 2px; }
+.ls-active { background: rgba(63,185,80,0.15); color: var(--green); }
+.ls-wait { background: rgba(227,179,65,0.15); color: var(--yellow); }
+.ls-standby { background: rgba(139,148,158,0.1); color: var(--text3); }
+.ls-bar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.ls-fill { height: 100%; border-radius: 2px; }
+.ls-stats { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--text2); font-family: var(--mono); }
+.escalade-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.esc-btn { flex: 1; padding: 8px; border-radius: 4px; font-size: 10px; font-weight: 600; border: none; cursor: pointer; letter-spacing: 0.5px; transition: all 0.15s; min-width: 90px; }
+.esc-btn-now { background: var(--accent); color: white; }
+.esc-btn-now:hover { background: #e06550; }
+.esc-btn-pause { background: rgba(227,179,65,0.15); color: var(--yellow); border: 1px solid rgba(227,179,65,0.3); }
+.esc-btn-pause:hover { background: rgba(227,179,65,0.3); }
+.esc-btn-pause.resumed { background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+.esc-btn-cancel { background: rgba(248,81,73,0.1); color: var(--red); border: 1px solid rgba(248,81,73,0.3); }
+.esc-btn-cancel:hover { background: rgba(248,81,73,0.25); }
+.cap-coverage { padding: 14px; }
+.cap-cov-item { margin-bottom: 10px; }
+.cap-cov-header { display: flex; justify-content: space-between; margin-bottom: 4px; align-items: center; }
+.cap-cov-name { font-size: 11px; font-weight: 500; display: flex; align-items: center; }
+.cap-cov-val { font-family: var(--mono); font-size: 10px; color: var(--text2); }
+.cov-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.cov-fill { height: 100%; border-radius: 3px; }
+.cov-green { background: var(--green); } .cov-yellow { background: var(--yellow); } .cov-red { background: var(--red); }
+.cov-detail { font-size: 9px; color: var(--text3); margin-top: 3px; display: flex; gap: 10px; font-family: var(--mono); }
+.cov-active { color: var(--green); }
+.cov-transit { color: var(--accent2); }
+.cov-passive { color: var(--text3); }
+.timeline { padding: 10px 14px; max-height: 200px; overflow-y: auto; }
+.tl-item { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.tl-item:last-child { border: none; }
+.tl-time { font-family: var(--mono); font-size: 9px; color: var(--text3); min-width: 42px; }
+.tl-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.tl-text { font-size: 10px; color: var(--text2); line-height: 1.4; }
+
+/* ═══ CERERE ACTIVA ═══ */
+#screen-active.active { display: grid; grid-template-columns: 1fr 340px; min-height: calc(100vh - 52px); background: var(--bg); }
+.active-main { padding: 20px; }
+.active-sidebar { padding: 20px; border-left: 1px solid var(--border); background: var(--bg2); overflow-y: auto; }
+.active-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.active-badge { background: rgba(248,81,73,0.15); border: 1px solid rgba(248,81,73,0.4); color: var(--red); padding: 4px 10px; border-radius: 3px; font-size: 10px; font-weight: 600; font-family: var(--mono); letter-spacing: 1px; }
+.active-title { font-size: 16px; font-weight: 500; }
+.active-sub { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+
+/* ═══ CNCCI ═══ */
+#screen-cncci.active { display: grid; grid-template-columns: 1fr 360px; min-height: calc(100vh - 52px); background: var(--bg); }
+.cncci-main { padding: 20px; }
+.cncci-sidebar { padding: 20px; border-left: 1px solid var(--border); background: var(--bg2); overflow-y: auto; }
+.cncci-title { font-size: 14px; font-weight: 600; letter-spacing: 1px; margin-bottom: 2px; }
+#cncciLeafletMap { height: 300px; width: 100%; border-radius: 6px; margin-bottom: 16px; }
+.cncci-event-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 80px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 11px; align-items: center; background: var(--bg2); border-radius: 6px; margin-bottom: 6px; border: 1px solid var(--border); }
+.cncci-event-row:hover { border-color: var(--accent); }
+.cncci-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.cncci-stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 14px; text-align: center; }
+.cncci-stat-val { font-family: var(--mono); font-size: 28px; font-weight: 300; }
+.cncci-stat-label { font-size: 9px; color: var(--text2); letter-spacing: 0.5px; margin-top: 4px; }
+/* Active vs passive capability status */
+.cap-status-section { padding: 14px; }
+.cap-status-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+.cap-status-row:last-child { border: none; }
+.cap-status-active { color: var(--green); font-family: var(--mono); font-size: 10px; }
+.cap-status-passive { color: var(--text3); font-family: var(--mono); font-size: 10px; }
+
+/* ═══ PUBLIC ═══ */
+#screen-public.active { display: block; min-height: calc(100vh - 52px); background: var(--l-bg); color: var(--l-text); }
+.public-header { background: linear-gradient(135deg, #1a1a2e 0%, #2d2d4e 100%); padding: 32px 24px; text-align: center; color: white; }
+.public-title { font-size: 20px; font-weight: 600; letter-spacing: 1px; }
+.public-subtitle { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 6px; }
+.public-content { max-width: 900px; margin: 0 auto; padding: 24px; }
+.public-alert { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 16px; margin-bottom: 12px; border-left: 4px solid var(--red); display: flex; align-items: flex-start; gap: 12px; }
+.public-alert-icon { font-size: 20px; }
+.public-alert-type { font-size: 12px; font-weight: 700; color: var(--red); letter-spacing: 0.5px; }
+.public-alert-text { font-size: 12px; color: var(--l-text2); margin-top: 4px; line-height: 1.5; }
+.public-alert-time { font-size: 10px; color: #adb5bd; font-family: var(--mono); margin-top: 6px; }
+.public-volunteer-cta { background: white; border: 2px solid #2563eb; border-radius: 12px; padding: 24px; text-align: center; margin-top: 24px; }
+.public-vol-title { font-size: 16px; font-weight: 600; color: #2563eb; }
+.public-vol-sub { font-size: 12px; color: var(--l-text2); margin-top: 6px; max-width: 500px; margin-inline: auto; }
+.public-vol-btn { margin-top: 16px; padding: 12px 32px; background: #2563eb; color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.public-vol-btn:hover { background: #1d4ed8; }
+.public-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+.public-stat { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 16px; text-align: center; }
+.public-stat-val { font-size: 28px; font-weight: 300; font-family: var(--mono); color: var(--l-primary); }
+.public-stat-label { font-size: 10px; color: var(--l-text2); margin-top: 4px; }
+
+/* Toast */
+.toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; background: var(--bg2); border: 1px solid var(--green); border-radius: 6px; padding: 12px 18px; font-size: 12px; color: var(--green); display: none; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); max-width: 420px; }
+.toast.show { display: flex; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.poa-content > * { animation: slideIn 0.25s ease; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.leaflet-tile-pane { filter: brightness(0.85) contrast(1.1) saturate(0.8); }
+.leaflet-control-zoom a { background: var(--bg2) !important; color: var(--text) !important; border-color: var(--border2) !important; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="screen-login" class="screen active">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-mark">CIV</div>
+      <div class="login-logo-text">CIVITAS</div>
+      <div class="login-logo-sub">MODUL OPERAȚIONAL · DSU</div>
+    </div>
+    <div class="login-label">SELECTEAZĂ PUNCTUL DE ACCES</div>
+    <div class="role-grid">
+      <div class="role-card" onclick="selectRole(this,'poa')"><div class="role-icon">🎯</div><div class="role-name">Comandant POA</div><div class="role-desc">Punct Operațiuni Avansate — creează cereri, solicită capabilități</div></div>
+      <div class="role-card" onclick="selectRole(this,'cjcci')"><div class="role-icon">🏛</div><div class="role-name">CJCCI</div><div class="role-desc">Comitetul Județean — coordonare, monitorizare, escaladare</div></div>
+      <div class="role-card" onclick="selectRole(this,'cncci')"><div class="role-icon">🇷🇴</div><div class="role-name">CNCCI / DSU</div><div class="role-desc">Nivel național — vizibilitate totală, comandă strategică</div></div>
+      <div class="role-card" onclick="selectRole(this,'public')"><div class="role-icon">👥</div><div class="role-name">Portal Public</div><div class="role-desc">Informații situații active, voluntariat, donații</div></div>
+    </div>
+    <input class="login-input" id="loginUser" placeholder="Utilizator (demo: orice text)">
+    <input class="login-input" type="password" id="loginPass" placeholder="Parolă (demo: orice text)">
+    <button class="login-btn" onclick="doLogin()">AUTENTIFICARE</button>
+    <div class="login-version">CIVITAS v4.0 · Build 2026.03 · Clasificare: RESTRICȚIONAT</div>
+  </div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav id="mainNav">
+  <div class="nav-logo"><div class="logo-mark">CIV</div><div><div class="logo-text">CIVITAS</div><div class="logo-sub">DSU · MODUL OPERAȚIONAL</div></div></div>
+  <div class="nav-tabs" id="navTabs"></div>
+  <div class="nav-right">
+    <div class="event-badge"><div class="event-dot"></div><span>1</span> EVENIMENT ACTIV</div>
+    <div class="status-pill"><div class="pulse"></div>LIVE</div>
+    <div class="nav-user"><div><div class="nav-user-role" id="navRole">POA</div><div class="nav-user-name" id="navName">CDT. IONESCU M.</div></div></div>
+    <div class="nav-logout" onclick="doLogout()">IEȘIRE ✕</div>
+  </div>
+</nav>
+
+<!-- ═══ POA — CERERE NOUĂ ═══ -->
+<div id="screen-poa" class="screen">
+  <div class="poa-header">
+    <div><div class="poa-title">CERERE CAPABILITĂȚI — SOCIETATE CIVILĂ</div><div class="poa-subtitle">CIVITAS · DSU · PUNCT DE OPERAȚIUNI AVANSATE</div></div>
+    <div class="poa-incident"><div class="poa-incident-label">EVENIMENT ACTIV</div><div class="poa-incident-type" id="poaEvType">INUNDAȚII</div><div class="poa-incident-loc" id="poaEvLoc">Timiș · 45.7489, 21.2087</div></div>
+  </div>
+  <div class="stepper">
+    <div class="step active" id="step1-tab" onclick="goStep(1)"><div class="step-num" id="sn1">1</div><div class="step-label">Localizare & context</div></div>
+    <div class="step-arrow">›</div>
+    <div class="step" id="step2-tab" onclick="goStep(2)"><div class="step-num" id="sn2">2</div><div class="step-label">Capabilități necesare</div></div>
+    <div class="step-arrow">›</div>
+    <div class="step" id="step3-tab" onclick="goStep(3)"><div class="step-num" id="sn3">3</div><div class="step-label">Parteneri & cerere</div></div>
+  </div>
+  <div class="poa-content">
+    <!-- STEP 1 -->
+    <div id="poa-step1">
+      <div class="form-section">
+        <div class="form-section-header"><div class="section-icon" style="background:#e8f4f8">📍</div>Localizare & context eveniment</div>
+        <div class="form-body">
+          <div class="form-row">
+            <div class="form-group">
+              <div class="form-label">TIP EVENIMENT</div>
+              <select class="form-select" id="evType" onchange="onRiskTypeChange();generateDescription()">
+                <option value="inundatii">Inundații</option>
+                <option value="incendiu_veg">Incendiu de vegetație</option>
+                <option value="cutremur">Cutremur de pământ</option>
+                <option value="cbrn">Accident chimic / CBRN</option>
+                <option value="zapada">Căderi masive de zăpadă</option>
+                <option value="alunecare">Alunecare de teren</option>
+                <option value="accident_transport">Accident major transport</option>
+                <option value="epidemie">Epidemie / Pandemie</option>
+                <option value="incendiu_urban">Incendiu urban / industrial</option>
+                <option value="furtuna">Furtună / Fenomene meteo extreme</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <div class="form-label">SEVERITATE ESTIMATĂ</div>
+              <select class="form-select" id="severity" onchange="generateDescription()">
+                <option value="3">Nivel 3 — Critic</option>
+                <option value="2" selected>Nivel 2 — Sever</option>
+                <option value="1">Nivel 1 — Moderat</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <div class="form-label">LATITUDINE</div>
+              <div class="gps-row">
+                <input class="form-input filled" id="lat" value="45.7489" oninput="generateDescription()" style="flex:1">
+                <button class="gps-btn" onclick="refreshGPS()">↻ GPS</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="form-label">LONGITUDINE</div>
+              <input class="form-input filled" id="lng" value="21.2087" oninput="generateDescription()">
+            </div>
+          </div>
+          <!-- v4: Auto-detected locality -->
+          <div class="form-row" style="margin-bottom:16px">
+            <div class="form-group" style="grid-column:1/-1">
+              <div class="form-label">LOCALITATE / ZONĂ <span style="font-weight:400;color:#adb5bd">(detectată automat din coordonate GPS — editabilă manual)</span></div>
+              <div class="gps-row">
+                <input class="form-input filled" id="localityName" value="Variaș, Timiș" style="flex:1" oninput="generateDescription()">
+                <button class="gps-btn" onclick="detectLocality()" style="background:#2563eb">🔍 Detectează</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <div class="form-label">RAZA DE INTERVENȚIE (KM)</div>
+              <div class="radius-row">
+                <input type="range" class="radius-slider" min="5" max="200" value="45" id="radius" oninput="updateRadius(this.value);generateDescription()">
+                <div class="radius-val" id="radiusVal">45 km</div>
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="form-label">POPULAȚIE ESTIMATĂ AFECTATĂ</div>
+              <input class="form-input" id="popAffected" placeholder="Ex: ~2500 persoane" value="~2500" oninput="generateDescription()">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <div class="form-label" style="margin-bottom:10px">CONDIȚII DE ACCES (selectați toate condițiile aplicabile)</div>
+            <div class="access-grid" id="accessGrid">
+              <div class="access-tag selected" onclick="toggleAccess(this);generateDescription()" data-val="Drum blocat / impracticabil"><div class="tag-check">✓</div> Drum blocat / impracticabil</div>
+              <div class="access-tag selected" onclick="toggleAccess(this);generateDescription()" data-val="Zonă inundată la acces"><div class="tag-check">✓</div> Zonă inundată la acces</div>
+              <div class="access-tag" onclick="toggleAccess(this);generateDescription()" data-val="Pod avariat / impracticabil"><div class="tag-check"></div> Pod avariat / impracticabil</div>
+              <div class="access-tag" onclick="toggleAccess(this);generateDescription()" data-val="Teren accidentat / off-road"><div class="tag-check"></div> Teren accidentat / off-road</div>
+              <div class="access-tag" onclick="toggleAccess(this);generateDescription()" data-val="Acces doar aerian"><div class="tag-check"></div> Acces doar aerian</div>
+              <div class="access-tag" onclick="toggleAccess(this);generateDescription()" data-val="Risc replici / instabilitate"><div class="tag-check"></div> Risc replici / instabilitate</div>
+              <div class="access-tag" onclick="toggleAccess(this);generateDescription()" data-val="Intervenție nocturnă"><div class="tag-check"></div> Intervenție nocturnă</div>
+              <div class="access-tag" onclick="toggleAccess(this);generateDescription()" data-val="Fără energie electrică"><div class="tag-check"></div> Fără energie electrică</div>
+              <div class="access-tag selected" onclick="toggleAccess(this);generateDescription()" data-val="Semnal GSM slab / absent"><div class="tag-check">✓</div> Semnal GSM slab / absent</div>
+            </div>
+          </div>
+          <div class="form-row" style="margin-bottom:16px">
+            <div class="form-group">
+              <div class="form-label">RESTRICȚII VEHICULE</div>
+              <select class="form-select" id="vehicleRestrict" onchange="generateDescription()">
+                <option value="Fără restricții speciale">Fără restricții speciale</option>
+                <option value="Max. 3.5t — drum deteriorat" selected>Max. 3.5t — drum deteriorat</option>
+                <option value="Doar vehicule 4x4 / șenilate">Doar vehicule 4x4 / șenilate</option>
+                <option value="Doar ambarcațiuni">Doar ambarcațiuni</option>
+                <option value="Doar acces aerian (elicopter)">Doar acces aerian (elicopter)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <div class="form-label">PUNCT ACCES RECOMANDAT</div>
+              <input class="form-input" id="accessPoint" value="Primăria Variaș — DN6 km 45" oninput="generateDescription()">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <div class="form-label">DESCRIERE SITUAȚIE <span style="font-weight:400;color:#adb5bd">(generată automat din câmpurile de mai sus — editabilă)</span></div>
+            <textarea class="form-textarea" id="sitDesc" style="min-height:100px"></textarea>
+          </div>
+          <div class="form-group">
+            <div class="form-label" style="margin-bottom:8px">PREVIZUALIZARE ZONĂ</div>
+            <div id="poaLeafletMap" style="height:200px;border-radius:6px;border:1px solid #dee2e6;z-index:1"></div>
+          </div>
+        </div>
+      </div>
+      <div class="step-footer"><div></div><button class="btn-next" onclick="goStep(2)">Continuă — Capabilități →</button></div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="poa-step2" style="display:none">
+      <div class="form-section">
+        <div class="form-section-header"><div class="section-icon" style="background:#e8f4f8">⚡</div>Prepopulare automată după tipul de eveniment — <span id="riskLabel" style="color:var(--red);margin-left:4px">INUNDAȚII</span></div>
+        <div class="form-body" style="padding:12px 20px">
+          <div style="font-size:11px;color:#6c757d;margin-bottom:8px">Capabilitățile de mai jos au fost preselectate automat pe baza tipului de risc. Puteți bifa/debifa sau căuta manual în nomenclatorul RNC.</div>
+          <!-- v4: Colored dot legend -->
+          <div class="cap-legend" style="margin-bottom:12px;padding:6px 10px;background:#f8f9fa;border-radius:4px;border:1px solid #e9ecef">
+            <span style="font-size:9px;font-weight:600;color:#495057;letter-spacing:0.5px">LEGENDĂ:</span>
+            <div class="cap-legend-item"><span class="cap-dot cap-dot-cap"></span>Capabilitate</div>
+            <div class="cap-legend-item"><span class="cap-dot cap-dot-mat"></span>Material</div>
+            <div class="cap-legend-item"><span class="cap-dot cap-dot-srv"></span>Serviciu</div>
+            <div class="cap-legend-item"><span class="cap-dot cap-dot-exp"></span>Expertiză</div>
+          </div>
+          <div id="autoCapsList" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-header"><div class="section-icon" style="background:#fff3cd">🔍</div>Căutare în nomenclatorul RNC</div>
+        <div class="form-body">
+          <div class="cap-search"><input class="cap-search-input" id="capSearchInput" placeholder="Caută în nomenclatorul RNC... (ex: barcă, pompă, generator, medic, excavator)" oninput="filterCaps()"></div>
+          <div class="cap-categories" id="capCategories"></div>
+          <div class="cap-grid" id="capGrid"></div>
+          <div class="selected-caps" id="selectedCaps">
+            <div style="font-size:11px;font-weight:600;color:#495057;margin-bottom:10px;letter-spacing:0.3px">CAPABILITĂȚI SELECTATE · <span id="selCapCount">0</span> tipuri</div>
+            <div id="selectedCapsList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="step-footer">
+        <button class="btn-back" onclick="goStep(1)">← Înapoi</button>
+        <button class="btn-next" onclick="goStep(3)">Continuă — Parteneri →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="poa-step3" style="display:none">
+      <div class="confirm-summary" id="confirmSummary"></div>
+      <div class="form-section">
+        <div class="form-section-header"><div class="section-icon" style="background:#f0fff4">🏢</div>Organizații partenere eligibile <span class="partner-inferred" style="margin-left:8px;font-size:9px">⚠ CAPABILITĂȚI INFERATE — NU DECLARATE</span></div>
+        <div class="form-body">
+          <div class="sort-tabs">
+            <div class="sort-tab active" onclick="sortPartners('proximity')">📍 Proximitate</div>
+            <div class="sort-tab" onclick="sortPartners('response')">⏱ Timp răspuns</div>
+            <div class="sort-tab" onclick="sortPartners('combined')">⚡ Scor combinat</div>
+          </div>
+          <div style="font-size:10px;color:#6c757d;margin-bottom:8px">Fiecare organizație primește un mesaj personalizat cu capabilitățile solicitate de la ea. Click pe <em>„vezi mesaj"</em> pentru previzualizare.</div>
+          <div class="partner-list" id="partnerList"></div>
+        </div>
+      </div>
+      <button class="submit-btn" onclick="submitCerere()">⚡ TRIMITE CEREREA — NOTIFICĂ ORGANIZAȚII (mesaje personalizate)</button>
+      <div style="text-align:center;font-size:10px;color:#adb5bd;margin-top:8px">Tap dublu pentru confirmare · Notificare simultană push + SMS + email · Mesaje personalizate per organizație</div>
+      <div class="step-footer" style="margin-top:16px"><button class="btn-back" onclick="goStep(2)">← Înapoi</button><div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DASHBOARD (CJCCI) ═══ -->
+<div id="screen-dash" class="screen">
+  <div class="dash-topbar">
+    <div class="event-card active-ev"><div><div class="ev-type">INUNDAȚII</div><div class="ev-name">Inundații Banat — Timiș</div><div class="ev-loc">Variaș, Timiș · 45.7489° N, 21.2087° E</div></div><div class="ev-status active-s">ACTIV</div></div>
+    <div class="event-card"><div><div class="ev-type">INCENDIU VEG.</div><div class="ev-name">Incendiu pădure Caraș</div><div class="ev-loc">Caransebeș · 45.2923° N, 21.8897° E</div></div><div class="ev-status ok-s">CONȚINUT</div></div>
+    <div class="dash-filters" id="dashFilters">
+      <div class="filter-btn active" onclick="dashFilter('toate')">TOATE</div>
+      <div class="filter-btn" onclick="dashFilter('activ')">ACTIVE</div>
+      <div class="filter-btn" onclick="dashFilter('transit')">ÎN DRUM</div>
+      <div class="filter-btn" onclick="dashFilter('pending')">FĂRĂ RĂSPUNS</div>
+    </div>
+  </div>
+  <div class="kpi-row" id="dashKPIs"></div>
+  <div class="dash-main">
+    <div class="dash-map-container">
+      <div class="dash-map-header"><div class="pulse" style="background:var(--red)"></div>HARTĂ INTERVENȚIE — OPENSTREETMAP<span style="margin-left:auto;font-size:9px">actualizat acum 1s</span></div>
+      <div id="dashLeafletMap"></div>
+    </div>
+    <div class="dash-orgs">
+      <div class="dash-table-header">
+        <div class="pulse" style="background:var(--accent2)"></div>STATUS ORGANIZAȚII — CERERE #CR-2026-0312
+        <div class="table-sort-tabs">
+          <div class="table-sort-tab active" onclick="dashTableSort('dist')">DISTANȚĂ</div>
+          <div class="table-sort-tab" onclick="dashTableSort('resp')">TIMP RĂSPUNS</div>
+          <div class="table-sort-tab" onclick="dashTableSort('eta')">ETA</div>
+        </div>
+      </div>
+      <div class="org-table" id="orgTable"></div>
+    </div>
+  </div>
+  <div class="dash-sidebar">
+    <div class="sidebar-card">
+      <div class="sidebar-header">ESCALADARE <span id="layerStateLabel" style="color:var(--yellow)">LAYER 0 ACTIV</span></div>
+      <div class="escalade-panel">
+        <div class="countdown-display"><div class="countdown-label">TIMEOUT LAYER 0</div><div class="countdown-val" id="countdown">15:00</div><div class="countdown-sub" id="countdownSub">Escaladare manuală disponibilă</div></div>
+        <div class="layer-status"><div class="ls-header"><span class="ls-name">Layer 0 · ≤ 30 km</span><span class="ls-state ls-active">ACTIV</span></div><div class="ls-bar"><div class="ls-fill" style="width:58%;background:var(--green)"></div></div><div class="ls-stats"><span>7/12 răspunsuri</span><span>58%</span></div></div>
+        <div class="layer-status"><div class="ls-header"><span class="ls-name">Layer 1 · ≤ 80 km</span><span class="ls-state ls-wait">ÎN AȘTEPTARE</span></div><div class="ls-bar"><div class="ls-fill" style="width:0%;background:var(--yellow)"></div></div><div class="ls-stats"><span>6 org. eligibile</span><span>—</span></div></div>
+        <div class="layer-status"><div class="ls-header"><span class="ls-name">Layer 2 · ≤ 200 km</span><span class="ls-state ls-standby">STANDBY</span></div><div class="ls-bar"><div class="ls-fill" style="width:0%;background:var(--text3)"></div></div><div class="ls-stats"><span>11 org. eligibile</span><span>—</span></div></div>
+        <div class="escalade-btns">
+          <button class="esc-btn esc-btn-now" onclick="escaladeNow()">ESCALADEAZĂ ACUM</button>
+          <button class="esc-btn esc-btn-pause" id="pauseBtn" onclick="toggleTimer()">⏸ OPREȘTE TIMER</button>
+          <button class="esc-btn esc-btn-cancel" onclick="cancelCerere()">ANULEAZĂ CERERE</button>
+        </div>
+      </div>
+    </div>
+    <!-- v4: Detailed ACOPERIRE section -->
+    <div class="sidebar-card">
+      <div class="sidebar-header">ACOPERIRE DETALIATĂ <span id="coverageTotal" style="color:var(--green);font-family:var(--mono)">74%</span></div>
+      <div class="cap-coverage" id="coverageDetail"></div>
+    </div>
+    <!-- v4: Active vs Passive capabilities -->
+    <div class="sidebar-card">
+      <div class="sidebar-header">CAPABILITĂȚI ACTIVE vs PASIVE</div>
+      <div class="cap-status-section" id="capActivePassive"></div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sidebar-header">LOG EVENIMENT</div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">14:31</div><div class="tl-dot" style="background:var(--red)"></div><div class="tl-text">Cerere #CR-2026-0312 creată — Inundații Banat</div></div>
+        <div class="tl-item"><div class="tl-time">14:31</div><div class="tl-dot" style="background:var(--accent2)"></div><div class="tl-text">12 org. notificate în Layer 0 (≤30km)</div></div>
+        <div class="tl-item"><div class="tl-time">14:33</div><div class="tl-dot" style="background:var(--green)"></div><div class="tl-text">Crucea Roșie Timiș — confirmat · 2min</div></div>
+        <div class="tl-item"><div class="tl-time">14:34</div><div class="tl-dot" style="background:var(--green)"></div><div class="tl-text">Fundația pentru SMURD — confirmat · 3min</div></div>
+        <div class="tl-item"><div class="tl-time">14:35</div><div class="tl-dot" style="background:var(--red)"></div><div class="tl-text">World Vision — indisponibil · 4min</div></div>
+        <div class="tl-item"><div class="tl-time">14:36</div><div class="tl-dot" style="background:var(--green)"></div><div class="tl-text">Lions Club TM — confirmat (motopompe) · 5min</div></div>
+        <div class="tl-item"><div class="tl-time">14:37</div><div class="tl-dot" style="background:var(--accent2)"></div><div class="tl-text">Salvaspeo — în drum · ETA 18 min</div></div>
+        <div class="tl-item"><div class="tl-time">14:38</div><div class="tl-dot" style="background:var(--yellow)"></div><div class="tl-text">Alertă: 5 org. fără răspuns Layer 0</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CERERE ACTIVĂ ═══ -->
+<div id="screen-active" class="screen">
+  <div class="active-main" style="padding:24px;background:var(--bg);color:var(--text)">
+    <div class="active-header">
+      <div class="active-badge">CERERE ACTIVĂ</div>
+      <div><div class="active-title">#CR-2026-0312 — Inundații Banat</div><div class="active-sub" style="color:var(--text2)">Trimisă la 14:31 · Variaș, Timiș · 45.7489, 21.2087</div></div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button onclick="escaladeNow()" style="padding:8px 16px;background:var(--accent);color:white;border:none;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer">ESCALADEAZĂ MANUAL</button>
+        <button onclick="navigateTo('dash')" style="padding:8px 16px;background:var(--bg3);color:var(--text2);border:1px solid var(--border2);border-radius:4px;font-size:11px;cursor:pointer">→ DASHBOARD</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+      <div class="kpi"><div class="kpi-label">Notificate</div><div class="kpi-val" style="color:var(--accent2)" id="activeKpiNotif">12</div><div class="kpi-sub">Layer 0</div></div>
+      <div class="kpi"><div class="kpi-label">Confirmate</div><div class="kpi-val" style="color:var(--green)" id="activeKpiConf">7</div><div class="kpi-sub" id="activeKpiConfPct">58%</div></div>
+      <div class="kpi"><div class="kpi-label">Timp răspuns mediu</div><div class="kpi-val" style="color:var(--teal)">4.8m</div><div class="kpi-sub">median: 5 min</div></div>
+      <div class="kpi"><div class="kpi-label">Acoperire</div><div class="kpi-val" style="color:var(--green)" id="activeKpiCov">74%</div><div class="kpi-sub">din cerere</div></div>
+    </div>
+    <div id="activeOrgCards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px"></div>
+  </div>
+  <div class="active-sidebar">
+    <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text2);margin-bottom:12px">ESCALADARE MANUALĂ</div>
+    <div class="countdown-display"><div class="countdown-label">TIMEOUT LAYER 0</div><div class="countdown-val" id="countdown2">15:00</div><div class="countdown-sub" id="countdownSub2">Escaladare la decizia comandantului</div></div>
+    <div class="escalade-btns" style="margin-bottom:16px">
+      <button class="esc-btn esc-btn-now" onclick="escaladeNow()">ESCALADEAZĂ LAYER 1</button>
+      <button class="esc-btn esc-btn-pause" id="pauseBtn2" onclick="toggleTimer()">⏸ OPREȘTE TIMER</button>
+      <button class="esc-btn esc-btn-cancel" onclick="cancelCerere()">ANULEAZĂ CERERE</button>
+    </div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text2);margin-bottom:10px">ACOPERIRE DETALIATĂ</div>
+    <div id="activeCoverageDetail"></div>
+  </div>
+</div>
+
+<!-- ═══ CNCCI ═══ -->
+<div id="screen-cncci" class="screen">
+  <div class="cncci-main" style="padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div><div class="cncci-title">CNCCI / DSU — TABLOU NAȚIONAL</div><div style="font-size:11px;color:var(--text2);font-family:var(--mono)">Situația la 30.03.2026 14:43 · Toate județele</div></div>
+      <div style="display:flex;gap:8px">
+        <button style="padding:6px 14px;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;color:var(--text2);font-size:10px;font-weight:600;cursor:pointer">EXPORT RAPORT</button>
+        <button style="padding:6px 14px;background:var(--accent);border:none;border-radius:4px;color:white;font-size:10px;font-weight:600;cursor:pointer">ALERTĂ NAȚIONALĂ</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px">
+      <div class="kpi"><div class="kpi-label">Evenimente active</div><div class="kpi-val" style="color:var(--red)">3</div><div class="kpi-sub">2 critice, 1 moderat</div></div>
+      <div class="kpi"><div class="kpi-label">Cereri active</div><div class="kpi-val" style="color:var(--orange)">5</div><div class="kpi-sub">3 județe implicate</div></div>
+      <div class="kpi"><div class="kpi-label">Org. mobilizate</div><div class="kpi-val" style="color:var(--accent2)">34</div><div class="kpi-sub">din 187 totale</div></div>
+      <div class="kpi"><div class="kpi-label">Acoperire medie</div><div class="kpi-val" style="color:var(--green)">72%</div><div class="kpi-sub">↑ 8% față de ieri</div></div>
+      <div class="kpi"><div class="kpi-label">Timp răspuns mediu</div><div class="kpi-val" style="color:var(--teal)">5.2m</div><div class="kpi-sub">toate cererile</div></div>
+    </div>
+    <div style="border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:16px">
+      <div style="padding:10px 16px;border-bottom:1px solid var(--border);font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text2);display:flex;align-items:center;gap:8px;background:var(--bg2)"><div class="pulse" style="background:var(--red)"></div>HARTĂ NAȚIONALĂ — SITUAȚII ÎN DESFĂȘURARE</div>
+      <div id="cncciLeafletMap" style="border-radius:0"></div>
+    </div>
+    <div style="font-size:11px;font-weight:600;letter-spacing:0.5px;color:var(--text2);margin-bottom:10px">EVENIMENTE ACTIVE</div>
+    <div>
+      <div class="cncci-event-row" style="font-size:9px;color:var(--text3);font-weight:600;border:none;background:none"><div>Eveniment</div><div>Județ</div><div>Org.</div><div>Acoperire</div><div>Status</div></div>
+      <div class="cncci-event-row"><div><div style="font-weight:600">Inundații Banat</div><div style="font-size:9px;color:var(--text2);margin-top:2px">#CR-2026-0312</div></div><div style="color:var(--text2)">Timiș</div><div><span style="font-family:var(--mono);font-weight:600;color:var(--accent2)">7</span><span style="color:var(--text3)"> / 18</span></div><div style="font-family:var(--mono);color:var(--green)">74%</div><div><span class="ev-status active-s">ACTIV</span></div></div>
+      <div class="cncci-event-row"><div><div style="font-weight:600">Cutremur minor Brașov</div><div style="font-size:9px;color:var(--text2);margin-top:2px">#CR-2026-0309</div></div><div style="color:var(--text2)">Brașov</div><div><span style="font-family:var(--mono);font-weight:600;color:var(--accent2)">4</span><span style="color:var(--text3)"> / 8</span></div><div style="font-family:var(--mono);color:var(--yellow)">55%</div><div><span class="ev-status active-s">ACTIV</span></div></div>
+      <div class="cncci-event-row"><div><div style="font-weight:600">Incendiu pădure Caraș</div><div style="font-size:9px;color:var(--text2);margin-top:2px">#CR-2026-0305</div></div><div style="color:var(--text2)">Caraș-Sev.</div><div><span style="font-family:var(--mono);font-weight:600;color:var(--accent2)">5</span><span style="color:var(--text3)"> / 12</span></div><div style="font-family:var(--mono);color:var(--green)">88%</div><div><span class="ev-status ok-s">CONȚINUT</span></div></div>
+    </div>
+  </div>
+  <div class="cncci-sidebar">
+    <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text2);margin-bottom:12px">STATISTICI NAȚIONALE</div>
+    <div class="cncci-stat-grid">
+      <div class="cncci-stat"><div class="cncci-stat-val" style="color:var(--accent2)">187</div><div class="cncci-stat-label">Organizații în RNC</div></div>
+      <div class="cncci-stat"><div class="cncci-stat-val" style="color:var(--green)">34</div><div class="cncci-stat-label">Mobilizate acum</div></div>
+      <div class="cncci-stat"><div class="cncci-stat-val" style="color:var(--teal)">5.2m</div><div class="cncci-stat-label">Timp răspuns mediu</div></div>
+      <div class="cncci-stat"><div class="cncci-stat-val" style="color:var(--yellow)">12</div><div class="cncci-stat-label">Cereri sub 100%</div></div>
+    </div>
+    <!-- v4: Active vs Passive at national level -->
+    <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text2);margin-bottom:10px">CAPABILITĂȚI — ACTIVE vs PASIVE</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+      <div style="background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.2);border-radius:6px;padding:12px;text-align:center">
+        <div style="font-family:var(--mono);font-size:24px;font-weight:300;color:var(--green)">127</div>
+        <div style="font-size:9px;color:var(--green);letter-spacing:0.5px;margin-top:2px">ACTIVE (ÎN TEREN)</div>
+      </div>
+      <div style="background:rgba(139,148,158,0.08);border:1px solid rgba(139,148,158,0.2);border-radius:6px;padding:12px;text-align:center">
+        <div style="font-family:var(--mono);font-size:24px;font-weight:300;color:var(--text2)">412</div>
+        <div style="font-size:9px;color:var(--text3);letter-spacing:0.5px;margin-top:2px">PASIVE (DISPONIBILE)</div>
+      </div>
+    </div>
+    <div id="cncciCapStatus"></div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text2);margin-top:16px;margin-bottom:10px">TOP ORGANIZAȚII — TIMP RĂSPUNS</div>
+    <div style="margin-bottom:16px" id="cncciTopOrgs"></div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text2);margin-top:16px;margin-bottom:10px">LOG SISTEM</div>
+    <div class="timeline" style="max-height:160px">
+      <div class="tl-item"><div class="tl-time">14:43</div><div class="tl-dot" style="background:var(--green)"></div><div class="tl-text">Timiș: Caritas TM confirmat — adăpost</div></div>
+      <div class="tl-item"><div class="tl-time">14:38</div><div class="tl-dot" style="background:var(--yellow)"></div><div class="tl-text">Timiș: 5 org. fără răspuns Layer 0</div></div>
+      <div class="tl-item"><div class="tl-time">14:31</div><div class="tl-dot" style="background:var(--red)"></div><div class="tl-text">Cerere #0312 — Inundații Banat</div></div>
+      <div class="tl-item"><div class="tl-time">13:15</div><div class="tl-dot" style="background:var(--green)"></div><div class="tl-text">Brașov: Cerere cutremur 55%</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PUBLIC ═══ -->
+<div id="screen-public" class="screen">
+  <div class="public-header">
+    <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px"><div class="logo-mark" style="width:32px;height:32px;font-size:12px">CIV</div><span style="font-family:var(--mono);font-size:16px;letter-spacing:3px">CIVITAS</span></div>
+    <div class="public-title">Portal Informare Publică — Situații de Urgență</div>
+    <div class="public-subtitle">Departamentul pentru Situații de Urgență · Informații actualizate în timp real</div>
+  </div>
+  <div class="public-content">
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.5px;margin-bottom:12px">SITUAȚII ACTIVE</div>
+    <div class="public-alert"><div class="public-alert-icon">🌊</div><div style="flex:1"><div class="public-alert-type">INUNDAȚII — JUDEȚUL TIMIȘ</div><div class="public-alert-text">Zone inundate în localitățile Satchinez și Variaș. Nivelul apei în creștere pe râul Timiș. Se recomandă evitarea zonei.</div><div class="public-alert-time">Actualizat: 30.03.2026, 14:43 · Severitate: NIVEL 2</div></div></div>
+    <div class="public-alert" style="border-left-color:var(--yellow)"><div class="public-alert-icon">🔥</div><div style="flex:1"><div class="public-alert-type" style="color:#b8860b">INCENDIU VEGETAȚIE — JUDEȚUL CARAȘ-SEVERIN</div><div class="public-alert-text">Incendiu de pădure în zona Caransebeș. Situația este sub control.</div><div class="public-alert-time">Actualizat: 30.03.2026, 11:02 · Status: CONȚINUT</div></div></div>
+    <div class="public-alert" style="border-left-color:var(--orange)"><div class="public-alert-icon">🏔</div><div style="flex:1"><div class="public-alert-type" style="color:var(--orange)">CUTREMUR MINOR — JUDEȚUL BRAȘOV</div><div class="public-alert-text">Cutremur cu magnitudinea 4.2. Fără victime raportate. Se efectuează verificări.</div><div class="public-alert-time">Actualizat: 30.03.2026, 13:15 · Severitate: NIVEL 1</div></div></div>
+    <div class="public-stats">
+      <div class="public-stat"><div class="public-stat-val">3</div><div class="public-stat-label">SITUAȚII MONITORIZATE</div></div>
+      <div class="public-stat"><div class="public-stat-val">34</div><div class="public-stat-label">ORGANIZAȚII MOBILIZATE</div></div>
+      <div class="public-stat"><div class="public-stat-val">72%</div><div class="public-stat-label">ACOPERIRE MEDIE</div></div>
+    </div>
+    <div class="public-volunteer-cta">
+      <div class="public-vol-title">Vrei să ajuți? Înscrie-te ca voluntar</div>
+      <div class="public-vol-sub">Organizația ta poate fi parte din rețeaua CIVITAS.</div>
+      <button class="public-vol-btn" onclick="showToast('Formular de înregistrare disponibil în curând.','#2563eb')">ÎNREGISTRARE ORGANIZAȚIE VOLUNTARĂ</button>
+    </div>
+    <div style="margin-top:24px;text-align:center;font-size:10px;color:#adb5bd">
+      <div>CIVITAS v4.0 · DSU · Informații publice</div>
+      <div style="margin-top:4px">Linie urgență: <strong>112</strong> · Info: <strong>0800 800 DSU</strong></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════════════════
+const RISK_LABELS = {
+  inundatii:'INUNDAȚII', incendiu_veg:'INCENDIU VEGETAȚIE', cutremur:'CUTREMUR',
+  cbrn:'CBRN', zapada:'ZĂPADĂ / GER', alunecare:'ALUNECARE TEREN',
+  accident_transport:'ACCIDENT TRANSPORT', epidemie:'EPIDEMIE', incendiu_urban:'INCENDIU URBAN',
+  furtuna:'FURTUNĂ / METEO'
+};
+
+const CAP_TYPES = {cap:'Capabilitate',mat:'Material',srv:'Serviciu',exp:'Expertiză'};
+const CAP_DOT_CLS = {cap:'cap-dot-cap',mat:'cap-dot-mat',srv:'cap-dot-srv',exp:'cap-dot-exp'};
+
+const RNC_CATEGORIES = ['Toate','Ambarcațiuni','Pompe & hidraulice','Medical','Utilaje grele','Transport','Energie','Adăpost & logistică','Comunicații','Căutare-salvare','CBRN','Expertiză & servicii'];
+
+const RNC_CAPABILITIES = [
+  {id:'RNC-AMB-001',name:'Bărci pneumatice cu motor',sub:'Ambarcațiuni tip bărci pneumatice cu motopropulsor',cat:'Ambarcațiuni',icon:'🚤',type:'cap',risks:['inundatii','furtuna']},
+  {id:'RNC-AMB-002',name:'Bărci metalice cu motor',sub:'Ambarcațiuni tip bărci metalice cu motor termic',cat:'Ambarcațiuni',icon:'🛥',type:'cap',risks:['inundatii']},
+  {id:'RNC-AMB-003',name:'Pontoane de salvare',sub:'Pontoane / platforme plutitoare evacuare',cat:'Ambarcațiuni',icon:'🛟',type:'cap',risks:['inundatii','furtuna']},
+  {id:'RNC-AMB-004',name:'Veste de salvare',sub:'Echipament individual de flotabilitate',cat:'Ambarcațiuni',icon:'🦺',type:'mat',risks:['inundatii']},
+  {id:'RNC-PMP-001',name:'Motopompe apă uz general',sub:'Motopompe apă de uz general',cat:'Pompe & hidraulice',icon:'🚿',type:'cap',risks:['inundatii','incendiu_veg','incendiu_urban']},
+  {id:'RNC-PMP-002',name:'Pompe submersibile',sub:'Pompe electrice submersibile',cat:'Pompe & hidraulice',icon:'💧',type:'cap',risks:['inundatii','furtuna']},
+  {id:'RNC-PMP-003',name:'Grupuri de pompare mare capacitate',sub:'Sisteme pompare > 1000 l/min',cat:'Pompe & hidraulice',icon:'🔧',type:'cap',risks:['inundatii']},
+  {id:'RNC-PMP-004',name:'Furtunuri și racorduri',sub:'Furtunuri refulare/aspirare, racorduri Storz',cat:'Pompe & hidraulice',icon:'🔗',type:'mat',risks:['inundatii','incendiu_veg','incendiu_urban']},
+  {id:'RNC-MED-001',name:'Ambulanță tip B',sub:'Ambulanță echipată complet pentru urgențe',cat:'Medical',icon:'🚑',type:'cap',risks:['cutremur','accident_transport','epidemie','incendiu_urban']},
+  {id:'RNC-MED-002',name:'Post medical avansat',sub:'Cort medical echipat, triage & stabilizare',cat:'Medical',icon:'🏥',type:'cap',risks:['cutremur','accident_transport','epidemie']},
+  {id:'RNC-MED-003',name:'Echipă paramedicală',sub:'Personal medical de urgență',cat:'Medical',icon:'👨‍⚕',type:'srv',risks:['cutremur','accident_transport','epidemie','inundatii']},
+  {id:'RNC-MED-004',name:'Truse prim-ajutor extinse',sub:'Kit medical complet 50+ persoane',cat:'Medical',icon:'💊',type:'mat',risks:['cutremur','inundatii','accident_transport','incendiu_urban']},
+  {id:'RNC-MED-005',name:'Unitate decontaminare',sub:'Stație mobilă decontaminare',cat:'Medical',icon:'🧪',type:'cap',risks:['cbrn','epidemie']},
+  {id:'RNC-UTL-001',name:'Excavator pe șenile',sub:'Excavator cu cupă pe șenile, 20+ tone',cat:'Utilaje grele',icon:'🚜',type:'cap',risks:['cutremur','alunecare','inundatii']},
+  {id:'RNC-UTL-002',name:'Buldoexcavator',sub:'Buldoexcavator multifuncțional pe roți',cat:'Utilaje grele',icon:'🏗',type:'cap',risks:['cutremur','alunecare','zapada','furtuna']},
+  {id:'RNC-UTL-003',name:'Macara mobilă',sub:'Macara pe camion, capacitate > 25t',cat:'Utilaje grele',icon:'🏗',type:'cap',risks:['cutremur','accident_transport']},
+  {id:'RNC-UTL-004',name:'Autogreder',sub:'Autogreder pentru degajare drumuri',cat:'Utilaje grele',icon:'🚧',type:'cap',risks:['zapada','alunecare']},
+  {id:'RNC-TRA-001',name:'Autoutilitare cisternă apă',sub:'Vehicul > 3.5t, cisternă transport apă',cat:'Transport',icon:'🛻',type:'cap',risks:['inundatii','cutremur','incendiu_veg']},
+  {id:'RNC-TRA-002',name:'Autobuze evacuare',sub:'Autobuze transport evacuați',cat:'Transport',icon:'🚌',type:'cap',risks:['cutremur','inundatii','cbrn','incendiu_urban']},
+  {id:'RNC-TRA-003',name:'ATV-uri / UTV-uri',sub:'Vehicule all-terrain acces dificil',cat:'Transport',icon:'🏍',type:'cap',risks:['inundatii','zapada','alunecare','furtuna']},
+  {id:'RNC-TRA-004',name:'Camion platforma',sub:'Camion cu platformă transport materiale',cat:'Transport',icon:'🚛',type:'cap',risks:['cutremur','alunecare','inundatii']},
+  {id:'RNC-TRA-005',name:'Elicopter SMURD',sub:'Elicopter evacuare medicală / HEMS',cat:'Transport',icon:'🚁',type:'cap',risks:['cutremur','accident_transport','inundatii']},
+  {id:'RNC-ENR-001',name:'Generator > 150 kVA',sub:'Grupuri electrogene mobile mare putere',cat:'Energie',icon:'⚡',type:'cap',risks:['cutremur','inundatii','furtuna','zapada']},
+  {id:'RNC-ENR-002',name:'Generator 50-150 kVA',sub:'Grupuri electrogene medii',cat:'Energie',icon:'🔌',type:'cap',risks:['cutremur','inundatii','furtuna']},
+  {id:'RNC-ENR-003',name:'Stație iluminat mobil',sub:'Turn iluminat LED cu generator propriu',cat:'Energie',icon:'💡',type:'cap',risks:['cutremur','inundatii','incendiu_veg','accident_transport']},
+  {id:'RNC-ADP-001',name:'Tabără mobilă',sub:'Adăpost temporar evacuați',cat:'Adăpost & logistică',icon:'🏕',type:'cap',risks:['cutremur','inundatii','incendiu_urban','cbrn']},
+  {id:'RNC-ADP-002',name:'Bucătărie de campanie',sub:'Bucătărie mobilă 200+ persoane',cat:'Adăpost & logistică',icon:'🍲',type:'srv',risks:['cutremur','inundatii']},
+  {id:'RNC-ADP-003',name:'Rezervor apă potabilă',sub:'Cisternă / rezervor flexibil apă potabilă',cat:'Adăpost & logistică',icon:'🚰',type:'mat',risks:['cutremur','inundatii','epidemie']},
+  {id:'RNC-ADP-004',name:'Diguri mobile anti-inundații',sub:'Bariere temporare gonflabile',cat:'Adăpost & logistică',icon:'🌊',type:'mat',risks:['inundatii','furtuna']},
+  {id:'RNC-ADP-005',name:'Saci nisip',sub:'Saci nisip pregătiți',cat:'Adăpost & logistică',icon:'🧱',type:'mat',risks:['inundatii']},
+  {id:'RNC-ADP-006',name:'Pături termice / îmbrăcăminte',sub:'Kit termic persoane evacuate',cat:'Adăpost & logistică',icon:'🛏',type:'mat',risks:['cutremur','zapada','inundatii','furtuna']},
+  {id:'RNC-COM-001',name:'Stație radio mobilă',sub:'Stație radio VHF/UHF portabilă',cat:'Comunicații',icon:'📡',type:'cap',risks:['cutremur','inundatii','furtuna','zapada']},
+  {id:'RNC-COM-002',name:'Dronă de supraveghere',sub:'Dronă cameră termică/video',cat:'Comunicații',icon:'🛸',type:'cap',risks:['incendiu_veg','inundatii','cutremur','alunecare']},
+  {id:'RNC-SAR-001',name:'Echipă căutare-salvare USAR',sub:'Echipă specializată căutare/salvare urbană',cat:'Căutare-salvare',icon:'🔦',type:'srv',risks:['cutremur','alunecare','accident_transport']},
+  {id:'RNC-SAR-002',name:'Câini de căutare',sub:'Unitate canină detectare persoane',cat:'Căutare-salvare',icon:'🐕',type:'srv',risks:['cutremur','alunecare','zapada']},
+  {id:'RNC-SAR-003',name:'Echipament alpinism',sub:'Corzi, hamuri, carabiniere salvare verticală',cat:'Căutare-salvare',icon:'🧗',type:'mat',risks:['cutremur','alunecare']},
+  {id:'RNC-SAR-004',name:'Motofierăstrău / tăiere',sub:'Echipament deblocare, tăiere structuri',cat:'Căutare-salvare',icon:'🪚',type:'cap',risks:['cutremur','furtuna','accident_transport']},
+  {id:'RNC-CBR-001',name:'Costum protecție CBRN',sub:'Costum etanș protecție chimică/biologică',cat:'CBRN',icon:'🛡',type:'mat',risks:['cbrn','epidemie']},
+  {id:'RNC-CBR-002',name:'Detector gaze toxice',sub:'Detector portabil multi-gaz',cat:'CBRN',icon:'⚠',type:'cap',risks:['cbrn']},
+  {id:'RNC-EXP-001',name:'Inginer structuri / evaluare',sub:'Expert evaluare structuri post-seism',cat:'Expertiză & servicii',icon:'👷',type:'exp',risks:['cutremur']},
+  {id:'RNC-EXP-002',name:'Specialist mediu / ecologie',sub:'Expert evaluare impact mediu',cat:'Expertiză & servicii',icon:'🌿',type:'exp',risks:['cbrn','inundatii']},
+  {id:'RNC-EXP-003',name:'Psiholog de urgență',sub:'Suport psihologic victime și salvatori',cat:'Expertiză & servicii',icon:'🧠',type:'exp',risks:['cutremur','accident_transport','incendiu_urban']},
+  {id:'RNC-EXP-004',name:'Interpret / traducător',sub:'Traducător comunicare persoane non-românofone',cat:'Expertiză & servicii',icon:'🗣',type:'exp',risks:['epidemie','cutremur']},
+];
+
+// ═══ v4: REAL DSU PARTNERS (capabilities are INFERRED, not declared) ═══
+const REAL_PARTNERS = [
+  {id:'P01',name:'Crucea Roșie Română — Filiala Timiș',short:'Crucea Roșie TM',county:'Timiș',lat:45.757,lng:21.229,phone:'0256 490 060',respTime:4,inferred:true,
+   caps:[{rncId:'RNC-MED-001',name:'Ambulanță tip B',qty:2,type:'cap'},{rncId:'RNC-MED-002',name:'Post medical avansat',qty:1,type:'cap'},{rncId:'RNC-MED-003',name:'Echipă paramedicală',qty:3,type:'srv'},{rncId:'RNC-MED-004',name:'Truse prim-ajutor',qty:10,type:'mat'},{rncId:'RNC-ADP-006',name:'Pături termice',qty:200,type:'mat'},{rncId:'RNC-ADP-001',name:'Tabără mobilă',qty:1,type:'cap'}]},
+  {id:'P02',name:'Fundația pentru SMURD',short:'Fundația SMURD',county:'Timiș',lat:45.770,lng:21.230,phone:'0256 220 110',respTime:3,inferred:true,
+   caps:[{rncId:'RNC-MED-001',name:'Ambulanță tip B',qty:3,type:'cap'},{rncId:'RNC-MED-003',name:'Echipă paramedicală',qty:4,type:'srv'},{rncId:'RNC-TRA-005',name:'Elicopter SMURD',qty:1,type:'cap'},{rncId:'RNC-ENR-003',name:'Stație iluminat',qty:2,type:'cap'}]},
+  {id:'P03',name:'Salvați Copiii România — Filiala Vest',short:'Salvați Copiii',county:'Timiș',lat:45.760,lng:21.245,phone:'0256 430 200',respTime:6,inferred:true,
+   caps:[{rncId:'RNC-ADP-006',name:'Pături termice',qty:100,type:'mat'},{rncId:'RNC-MED-004',name:'Truse prim-ajutor',qty:20,type:'mat'},{rncId:'RNC-EXP-003',name:'Psiholog de urgență',qty:2,type:'exp'},{rncId:'RNC-ADP-003',name:'Rezervor apă potabilă',qty:1,type:'mat'}]},
+  {id:'P04',name:'Caritas Diecezana Timișoara',short:'Caritas TM',county:'Timiș',lat:45.753,lng:21.225,phone:'0256 490 570',respTime:8,inferred:true,
+   caps:[{rncId:'RNC-ADP-002',name:'Bucătărie de campanie',qty:1,type:'srv'},{rncId:'RNC-ADP-001',name:'Tabără mobilă',qty:1,type:'cap'},{rncId:'RNC-ADP-006',name:'Pături termice',qty:150,type:'mat'},{rncId:'RNC-ADP-003',name:'Rezervor apă potabilă',qty:2,type:'mat'}]},
+  {id:'P05',name:'Organizația Salvaspeo România',short:'Salvaspeo',county:'Timiș',lat:45.735,lng:21.300,phone:'0745 600 100',respTime:5,inferred:true,
+   caps:[{rncId:'RNC-AMB-001',name:'Bărci pneumatice',qty:4,type:'cap'},{rncId:'RNC-AMB-004',name:'Veste de salvare',qty:20,type:'mat'},{rncId:'RNC-AMB-003',name:'Pontoane de salvare',qty:1,type:'cap'},{rncId:'RNC-SAR-003',name:'Echipament alpinism',qty:1,type:'mat'}]},
+  {id:'P06',name:'Lions Club Timișoara',short:'Lions Club TM',county:'Timiș',lat:45.748,lng:21.210,phone:'0722 300 100',respTime:5,inferred:true,
+   caps:[{rncId:'RNC-PMP-001',name:'Motopompe',qty:6,type:'cap'},{rncId:'RNC-PMP-004',name:'Furtunuri și racorduri',qty:12,type:'mat'},{rncId:'RNC-PMP-002',name:'Pompe submersibile',qty:3,type:'cap'}]},
+  {id:'P07',name:'Rotary Club Timișoara',short:'Rotary Club TM',county:'Timiș',lat:45.755,lng:21.218,phone:'0722 400 200',respTime:9,inferred:true,
+   caps:[{rncId:'RNC-ADP-001',name:'Tabără mobilă',qty:1,type:'cap'},{rncId:'RNC-ADP-002',name:'Bucătărie de campanie',qty:1,type:'srv'},{rncId:'RNC-ENR-002',name:'Generator 50-150kVA',qty:1,type:'cap'}]},
+  {id:'P08',name:'ADRA România — Centrul Regional Vest',short:'ADRA Vest',county:'Timiș',lat:45.745,lng:21.215,phone:'0256 200 300',respTime:7,inferred:true,
+   caps:[{rncId:'RNC-ADP-006',name:'Pături termice',qty:300,type:'mat'},{rncId:'RNC-ADP-003',name:'Rezervor apă potabilă',qty:2,type:'mat'},{rncId:'RNC-ADP-005',name:'Saci nisip',qty:500,type:'mat'},{rncId:'RNC-ADP-002',name:'Bucătărie de campanie',qty:1,type:'srv'}]},
+  {id:'P09',name:'Salvamont — Serviciul Public Timiș',short:'Salvamont TM',county:'Timiș',lat:45.720,lng:21.280,phone:'0725 826 668',respTime:6,inferred:true,
+   caps:[{rncId:'RNC-SAR-001',name:'Echipă căutare-salvare',qty:1,type:'srv'},{rncId:'RNC-SAR-003',name:'Echipament alpinism',qty:2,type:'mat'},{rncId:'RNC-COM-002',name:'Dronă de supraveghere',qty:1,type:'cap'},{rncId:'RNC-COM-001',name:'Stație radio',qty:2,type:'cap'}]},
+  {id:'P10',name:'Habitat for Humanity România',short:'Habitat Romania',county:'Timiș',lat:45.741,lng:21.200,phone:'021 312 7828',respTime:12,inferred:true,
+   caps:[{rncId:'RNC-UTL-002',name:'Buldoexcavator',qty:1,type:'cap'},{rncId:'RNC-TRA-004',name:'Camion platforma',qty:2,type:'cap'},{rncId:'RNC-EXP-001',name:'Inginer structuri',qty:2,type:'exp'}]},
+  {id:'P11',name:'ANCAAR — Filiala Vest',short:'ANCAAR Vest',county:'Timiș',lat:45.680,lng:21.180,phone:'0744 500 200',respTime:14,inferred:true,
+   caps:[{rncId:'RNC-SAR-002',name:'Câini de căutare',qty:3,type:'srv'},{rncId:'RNC-SAR-001',name:'Echipă căutare-salvare',qty:1,type:'srv'},{rncId:'RNC-TRA-003',name:'ATV-uri',qty:2,type:'cap'}]},
+  {id:'P12',name:'World Vision România — Biroul Vest',short:'World Vision',county:'Timiș',lat:45.762,lng:21.238,phone:'0256 430 500',respTime:10,inferred:true,
+   caps:[{rncId:'RNC-ADP-003',name:'Rezervor apă potabilă',qty:3,type:'mat'},{rncId:'RNC-EXP-003',name:'Psiholog de urgență',qty:1,type:'exp'},{rncId:'RNC-ADP-006',name:'Pături termice',qty:100,type:'mat'}]},
+  {id:'P13',name:'Crucea Roșie Română — Filiala Arad',short:'Crucea Roșie AR',county:'Arad',lat:46.176,lng:21.312,phone:'0257 280 200',respTime:8,inferred:true,
+   caps:[{rncId:'RNC-MED-001',name:'Ambulanță tip B',qty:1,type:'cap'},{rncId:'RNC-MED-003',name:'Echipă paramedicală',qty:2,type:'srv'},{rncId:'RNC-MED-004',name:'Truse prim-ajutor',qty:15,type:'mat'},{rncId:'RNC-ADP-006',name:'Pături termice',qty:100,type:'mat'}]},
+  {id:'P14',name:'CERT Transilvania',short:'CERT Trans.',county:'Cluj',lat:46.770,lng:23.590,phone:'0364 800 900',respTime:12,inferred:true,
+   caps:[{rncId:'RNC-SAR-001',name:'Echipă USAR',qty:2,type:'srv'},{rncId:'RNC-SAR-002',name:'Câini de căutare',qty:2,type:'srv'},{rncId:'RNC-COM-001',name:'Stație radio',qty:4,type:'cap'},{rncId:'RNC-COM-002',name:'Dronă supraveghere',qty:2,type:'cap'}]},
+  {id:'P15',name:'Asociația Voluntarilor pentru Situații de Urgență Timiș',short:'AVSU Timiș',county:'Timiș',lat:45.750,lng:21.235,phone:'0722 100 300',respTime:5,inferred:true,
+   caps:[{rncId:'RNC-PMP-001',name:'Motopompe',qty:4,type:'cap'},{rncId:'RNC-ADP-005',name:'Saci nisip',qty:1000,type:'mat'},{rncId:'RNC-ADP-004',name:'Diguri mobile',qty:2,type:'mat'},{rncId:'RNC-ENR-002',name:'Generator 50-150kVA',qty:2,type:'cap'}]},
+  {id:'P16',name:'Societatea de Cruce Roșie — Comitetul Național',short:'Crucea Roșie HQ',county:'București',lat:44.439,lng:26.097,phone:'021 317 0897',respTime:20,inferred:true,
+   caps:[{rncId:'RNC-ADP-001',name:'Tabără mobilă',qty:5,type:'cap'},{rncId:'RNC-ADP-006',name:'Pături termice',qty:1000,type:'mat'},{rncId:'RNC-MED-002',name:'Post medical avansat',qty:2,type:'cap'},{rncId:'RNC-TRA-002',name:'Autobuze evacuare',qty:3,type:'cap'}]},
+  {id:'P17',name:'Ordinul Asistenților Medicali — Filiala Timiș',short:'OAMGMAMR TM',county:'Timiș',lat:45.758,lng:21.222,phone:'0256 490 800',respTime:6,inferred:true,
+   caps:[{rncId:'RNC-MED-003',name:'Echipă paramedicală',qty:5,type:'srv'},{rncId:'RNC-MED-004',name:'Truse prim-ajutor',qty:8,type:'mat'}]},
+  {id:'P18',name:'Aquatim SA Timișoara',short:'Aquatim TM',county:'Timiș',lat:45.759,lng:21.240,phone:'0256 200 000',respTime:10,inferred:true,
+   caps:[{rncId:'RNC-TRA-001',name:'Cisternă apă',qty:3,type:'cap'},{rncId:'RNC-PMP-003',name:'Grupuri pompare mare capacitate',qty:2,type:'cap'},{rncId:'RNC-PMP-002',name:'Pompe submersibile',qty:5,type:'cap'}]},
+];
+
+// Compute distance from event for each partner
+const EVENT_LAT = 45.7489, EVENT_LNG = 21.2087;
+function haversine(lat1,lng1,lat2,lng2) {
+  const R=6371, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+REAL_PARTNERS.forEach(p => { p.dist = Math.round(haversine(EVENT_LAT,EVENT_LNG,p.lat,p.lng)); });
+
+// Dashboard simulation data — each org gets a status for the active event
+const DASH_STATUS = {
+  'P01':{status:'arrived',statusLabel:'ACTIV',eta:'SOSIT',filter:'activ'},
+  'P02':{status:'arrived',statusLabel:'ACTIV',eta:'SOSIT',filter:'activ'},
+  'P03':{status:'confirmed',statusLabel:'CONFIRMAT',eta:'40 min',filter:'activ'},
+  'P04':{status:'confirmed',statusLabel:'CONFIRMAT',eta:'38 min',filter:'activ'},
+  'P05':{status:'transit',statusLabel:'ÎN DRUM',eta:'18 min',filter:'transit'},
+  'P06':{status:'confirmed',statusLabel:'CONFIRMAT',eta:'45 min',filter:'activ'},
+  'P07':{status:'confirmed',statusLabel:'CONFIRMAT',eta:'35 min',filter:'activ'},
+  'P08':{status:'transit',statusLabel:'ÎN DRUM',eta:'25 min',filter:'transit'},
+  'P09':{status:'transit',statusLabel:'ÎN DRUM',eta:'31 min',filter:'transit'},
+  'P10':{status:'pending',statusLabel:'FĂRĂ RĂSPUNS',eta:'—',filter:'pending'},
+  'P11':{status:'pending',statusLabel:'FĂRĂ RĂSPUNS',eta:'—',filter:'pending'},
+  'P12':{status:'declined',statusLabel:'INDISPONIBIL',eta:'—',filter:'declined'},
+  'P15':{status:'confirmed',statusLabel:'CONFIRMAT',eta:'20 min',filter:'activ'},
+  'P17':{status:'pending',statusLabel:'FĂRĂ RĂSPUNS',eta:'—',filter:'pending'},
+  'P18':{status:'confirmed',statusLabel:'CONFIRMAT',eta:'50 min',filter:'activ'},
+};
+
+// Coverage tracking for the active request (simulated)
+const COVERAGE_ITEMS = [
+  {name:'Bărci pneumatice',type:'cap',needed:6,arrived:2,transit:2,passive:8},
+  {name:'Motopompe',type:'cap',needed:6,arrived:4,transit:0,passive:14},
+  {name:'Ambulanță tip B',type:'cap',needed:2,arrived:2,transit:0,passive:4},
+  {name:'Cisternă apă',type:'cap',needed:2,arrived:0,transit:1,passive:5},
+  {name:'Echipă paramedicală',type:'srv',needed:4,arrived:3,transit:0,passive:9},
+  {name:'Pompe submersibile',type:'cap',needed:3,arrived:0,transit:2,passive:6},
+  {name:'Generator 50-150kVA',type:'cap',needed:2,arrived:1,transit:0,passive:3},
+  {name:'Pături termice',type:'mat',needed:200,arrived:100,transit:50,passive:850},
+  {name:'Truse prim-ajutor',type:'mat',needed:10,arrived:5,transit:3,passive:33},
+  {name:'Saci nisip',type:'mat',needed:500,arrived:0,transit:200,passive:1200},
+  {name:'Psiholog de urgență',type:'exp',needed:2,arrived:0,transit:1,passive:2},
+  {name:'Specialist mediu',type:'exp',needed:1,arrived:0,transit:0,passive:2},
+  {name:'Tabără mobilă',type:'cap',needed:2,arrived:1,transit:0,passive:6},
+  {name:'Stație radio',type:'cap',needed:2,arrived:2,transit:0,passive:4},
+];
+
+// ═══ STATE ═══
+let currentRole = null, currentStep = 1, countdownSec = 900, countdownInterval, selectedCaps = new Map(), submitCount = 0;
+let poaMap = null, dashMap = null, cncciMap = null;
+let timerPaused = false;
+let cancelledOrgs = new Set();
+
+// ═══ LOGIN ═══
+function selectRole(card, role) {
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  currentRole = role;
+}
+function doLogin() {
+  if (!currentRole) { showToast('Selectați un punct de acces','var(--yellow)'); return; }
+  document.getElementById('screen-login').classList.remove('active');
+  document.getElementById('mainNav').classList.add('visible');
+  const rn = {poa:'COMANDANT POA',cjcci:'CJCCI TIMIȘ',cncci:'CNCCI / DSU',public:'PUBLIC'};
+  const un = {poa:'CDT. IONESCU M.',cjcci:'COL. POPESCU A.',cncci:'GEN. VASILESCU D.',public:'VIZITATOR'};
+  document.getElementById('navRole').textContent = rn[currentRole];
+  document.getElementById('navName').textContent = un[currentRole];
+  buildNavTabs();
+  if (currentRole === 'poa') navigateTo('poa');
+  else if (currentRole === 'cjcci') navigateTo('dash');
+  else if (currentRole === 'cncci') navigateTo('cncci');
+  else navigateTo('public');
+  startCountdown();
+}
+function doLogout() {
+  clearInterval(countdownInterval);
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('mainNav').classList.remove('visible');
+  document.getElementById('screen-login').classList.add('active');
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+  currentRole = null; poaMap = null; dashMap = null; cncciMap = null;
+}
+function buildNavTabs() {
+  const tabs = document.getElementById('navTabs');
+  tabs.innerHTML = '';
+  const c = {
+    poa:[{id:'poa',label:'CERERE NOUĂ'},{id:'active',label:'CERERE ACTIVĂ',badge:'1'}],
+    cjcci:[{id:'dash',label:'DASHBOARD'},{id:'poa',label:'CERERE NOUĂ'},{id:'active',label:'CERERE ACTIVĂ',badge:'1'}],
+    cncci:[{id:'cncci',label:'TABLOU NAȚIONAL'},{id:'dash',label:'DASHBOARD JUDEȚ'},{id:'active',label:'CERERI ACTIVE',badge:'3'}],
+    public:[{id:'public',label:'SITUAȚII ACTIVE'}]
+  };
+  (c[currentRole]||[]).forEach((t,i) => {
+    const d = document.createElement('div');
+    d.className = 'nav-tab'+(i===0?' active':'');
+    d.innerHTML = t.label+(t.badge?' <span class="badge">'+t.badge+'</span>':'');
+    d.dataset.screen = t.id;
+    d.onclick = () => navigateTo(t.id);
+    tabs.appendChild(d);
+  });
+}
+function navigateTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-'+id);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.screen === id);
+  });
+  if (id === 'poa') { initPOAForm(); setTimeout(() => initPoaMap(), 100); }
+  if (id === 'dash') { setTimeout(() => { initDashMap(); renderDashTable('dist'); renderDashKPIs(); renderCoverageDetail(); renderActivePassive(); }, 100); }
+  if (id === 'cncci') { setTimeout(() => { initCncciMap(); renderCncciCapStatus(); renderCncciTopOrgs(); }, 100); }
+  if (id === 'active') { renderActiveOrgCards(); renderActiveCoverage(); }
+}
+
+// ═══ v4: REVERSE GEOCODING — LOCALITY DETECTION ═══
+async function detectLocality() {
+  const lat = document.getElementById('lat').value;
+  const lng = document.getElementById('lng').value;
+  const field = document.getElementById('localityName');
+  field.value = 'Se detectează...';
+  field.classList.remove('filled');
+  try {
+    const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=ro&zoom=14`);
+    const data = await resp.json();
+    const a = data.address || {};
+    const locality = a.village || a.town || a.city || a.municipality || '';
+    const county = a.county || '';
+    field.value = locality + (county && county !== locality ? ', ' + county : '');
+    field.classList.add('filled');
+    document.getElementById('poaEvLoc').textContent = field.value + ' · ' + lat + ', ' + lng;
+  } catch(e) {
+    field.value = 'Eroare detectare — introduceți manual';
+  }
+  generateDescription();
+}
+
+function refreshGPS() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      document.getElementById('lat').value = pos.coords.latitude.toFixed(4);
+      document.getElementById('lng').value = pos.coords.longitude.toFixed(4);
+      detectLocality();
+    }, () => {
+      document.getElementById('lat').value = '45.'+(7000+Math.floor(Math.random()*500));
+      document.getElementById('lng').value = '21.'+(2000+Math.floor(Math.random()*200));
+      detectLocality();
+    });
+  } else {
+    document.getElementById('lat').value = '45.'+(7000+Math.floor(Math.random()*500));
+    document.getElementById('lng').value = '21.'+(2000+Math.floor(Math.random()*200));
+    detectLocality();
+  }
+}
+
+// ═══ POA FORM ═══
+function initPOAForm() { buildCapCategories(); buildCapGrid(); onRiskTypeChange(); generateDescription(); }
+function goStep(n) {
+  document.querySelectorAll('[id^=poa-step]').forEach(el => el.style.display = 'none');
+  const el = document.getElementById('poa-step'+n);
+  if (el) el.style.display = 'block';
+  document.querySelectorAll('.step').forEach((s,i) => {
+    s.classList.remove('active','done');
+    if (i < n-1) s.classList.add('done');
+    else if (i === n-1) s.classList.add('active');
+  });
+  document.querySelectorAll('[id^=sn]').forEach((s,i) => { s.textContent = i < n-1 ? '✓' : (i+1); });
+  currentStep = n;
+  if (n === 2) { buildCapGrid(); renderSelectedCaps(); }
+  if (n === 3) { buildStep3(); renderPartners('proximity'); }
+}
+function updateRadius(v) { document.getElementById('radiusVal').textContent = v+' km'; }
+function toggleAccess(tag) {
+  tag.classList.toggle('selected');
+  tag.querySelector('.tag-check').textContent = tag.classList.contains('selected') ? '✓' : '';
+}
+
+function generateDescription() {
+  const evType = RISK_LABELS[document.getElementById('evType').value] || '';
+  const lat = document.getElementById('lat').value;
+  const lng = document.getElementById('lng').value;
+  const locality = document.getElementById('localityName').value;
+  const radius = document.getElementById('radius').value;
+  const sev = document.getElementById('severity').selectedOptions[0].text;
+  const pop = document.getElementById('popAffected').value;
+  const accessTags = [];
+  document.querySelectorAll('#accessGrid .access-tag.selected').forEach(t => accessTags.push(t.dataset.val));
+  const restrict = document.getElementById('vehicleRestrict').value;
+  const accessPt = document.getElementById('accessPoint').value;
+
+  let text = `Eveniment: ${evType}. `;
+  if (locality) text += `Zonă: ${locality}. `;
+  text += `Localizare: ${lat}°N, ${lng}°E, raza de intervenție ${radius} km. `;
+  text += `Severitate estimată: ${sev}. `;
+  if (pop) text += `Populație estimată afectată: ${pop}. `;
+  if (accessTags.length) text += `Condiții de acces: ${accessTags.join('; ')}. `;
+  if (restrict !== 'Fără restricții speciale') text += `Restricții vehicule: ${restrict}. `;
+  if (accessPt) text += `Punct acces recomandat: ${accessPt}.`;
+  document.getElementById('sitDesc').value = text;
+}
+
+// ═══ LEAFLET MAPS ═══
+function initPoaMap() {
+  if (poaMap) { poaMap.invalidateSize(); return; }
+  const lat = parseFloat(document.getElementById('lat').value);
+  const lng = parseFloat(document.getElementById('lng').value);
+  poaMap = L.map('poaLeafletMap').setView([lat, lng], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap'}).addTo(poaMap);
+  L.circle([lat, lng], {radius: 45000, color: '#f85149', fillColor: '#f85149', fillOpacity: 0.08, dashArray: '8,6'}).addTo(poaMap);
+  L.marker([lat, lng]).addTo(poaMap).bindPopup('Punct intervenție');
+  REAL_PARTNERS.filter(p=>p.dist<=80).forEach(o => {
+    L.circleMarker([o.lat, o.lng], {radius:5, color: o.dist<=30?'#3fb950':'#e3b341', fillOpacity:0.8}).addTo(poaMap).bindPopup(o.short);
+  });
+}
+
+function initDashMap() {
+  if (dashMap) { dashMap.invalidateSize(); return; }
+  dashMap = L.map('dashLeafletMap',{zoomControl:true}).setView([EVENT_LAT, EVENT_LNG], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap'}).addTo(dashMap);
+  L.circleMarker([EVENT_LAT, EVENT_LNG], {radius:10, color:'#f85149', fillColor:'#f85149', fillOpacity:0.9, weight:3}).addTo(dashMap).bindPopup('<b>EPICENTRU</b><br>Inundații Banat');
+  L.circle([EVENT_LAT, EVENT_LNG], {radius:30000, color:'rgba(63,185,80,0.5)', fill:false, dashArray:'6,6'}).addTo(dashMap);
+  L.circle([EVENT_LAT, EVENT_LNG], {radius:80000, color:'rgba(227,179,65,0.3)', fill:false, dashArray:'6,6'}).addTo(dashMap);
+  const statusColors = {arrived:'#bc8cff',confirmed:'#3fb950',transit:'#79c0ff',pending:'#e3b341',declined:'#f85149'};
+  REAL_PARTNERS.filter(p=>DASH_STATUS[p.id]).forEach(p => {
+    const s = DASH_STATUS[p.id];
+    L.circleMarker([p.lat, p.lng], {radius:7, color:statusColors[s.status], fillColor:statusColors[s.status], fillOpacity:0.9, weight:2}).addTo(dashMap)
+      .bindPopup(`<b>${p.short}</b><br>${s.statusLabel}<br>📞 ${p.phone}`);
+  });
+}
+
+function initCncciMap() {
+  if (cncciMap) { cncciMap.invalidateSize(); return; }
+  cncciMap = L.map('cncciLeafletMap',{zoomControl:true}).setView([45.9, 25.0], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap'}).addTo(cncciMap);
+  [{lat:45.7489,lng:21.2087,name:'Inundații Banat',color:'#f85149',sev:2},{lat:45.6533,lng:25.6108,name:'Cutremur Brașov',color:'#f85149',sev:1},{lat:45.2923,lng:21.8897,name:'Incendiu Caraș',color:'#e3b341',sev:1}].forEach(e => {
+    L.circleMarker([e.lat, e.lng], {radius:e.sev===2?12:8, color:e.color, fillColor:e.color, fillOpacity:0.7, weight:3}).addTo(cncciMap).bindPopup(`<b>${e.name}</b><br>Severitate: ${e.sev}`);
+  });
+}
+
+// ═══ CAPABILITIES ═══
+function capDot(type, large) { return `<span class="cap-dot ${CAP_DOT_CLS[type]}${large?' cap-dot-lg':''}"></span>`; }
+
+function onRiskTypeChange() {
+  const risk = document.getElementById('evType').value;
+  const lbl = document.getElementById('riskLabel');
+  if (lbl) lbl.textContent = RISK_LABELS[risk] || risk;
+  document.getElementById('poaEvType').textContent = RISK_LABELS[risk] || risk;
+  selectedCaps.clear();
+  const matching = RNC_CAPABILITIES.filter(c => c.risks.includes(risk));
+  matching.forEach(c => selectedCaps.set(c.id, {cap:c, qty:2, urgency:'immediate'}));
+  const container = document.getElementById('autoCapsList');
+  if (container) {
+    container.innerHTML = matching.map(c => {
+      return `<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:500;background:#f0f4ff;border:1px solid #c7d7ff;color:#1a1a2e;cursor:pointer" onclick="toggleAutoCapFromTag(this,'${c.id}')" data-id="${c.id}">
+        ${capDot(c.type)} ${c.icon} ${c.name} <span style="color:#adb5bd;margin-left:2px">✓</span>
+      </span>`;
+    }).join('');
+  }
+  buildCapGrid(); renderSelectedCaps();
+}
+
+function toggleAutoCapFromTag(el, capId) {
+  if (selectedCaps.has(capId)) {
+    selectedCaps.delete(capId); el.style.background='#f8f9fa'; el.style.borderColor='#dee2e6'; el.style.color='#adb5bd'; el.querySelector('span:last-child').textContent='✕';
+  } else {
+    const cap = RNC_CAPABILITIES.find(c=>c.id===capId);
+    selectedCaps.set(capId,{cap,qty:2,urgency:'immediate'}); el.style.background='#f0f4ff'; el.style.borderColor='#c7d7ff'; el.style.color='#1a1a2e'; el.querySelector('span:last-child').textContent='✓';
+  }
+  buildCapGrid(); renderSelectedCaps();
+}
+
+function buildCapCategories() {
+  document.getElementById('capCategories').innerHTML = RNC_CATEGORIES.map((c,i) => `<div class="cap-cat${i===0?' active':''}" onclick="filterByCat(this,'${c}')">${c}</div>`).join('');
+}
+let currentCatFilter='Toate';
+function filterByCat(btn,cat) { document.querySelectorAll('.cap-cat').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); currentCatFilter=cat; buildCapGrid(); }
+function filterCaps() {
+  const q = document.getElementById('capSearchInput').value.toLowerCase();
+  document.querySelectorAll('#capGrid .cap-card').forEach(card => {
+    const t = (card.dataset.name+' '+card.dataset.sub+' '+card.dataset.rnc).toLowerCase();
+    card.classList.toggle('hidden', q && !t.includes(q));
+  });
+}
+function buildCapGrid() {
+  const grid = document.getElementById('capGrid');
+  const caps = currentCatFilter==='Toate' ? RNC_CAPABILITIES : RNC_CAPABILITIES.filter(c=>c.cat===currentCatFilter);
+  grid.innerHTML = caps.map(c => {
+    const sel = selectedCaps.has(c.id);
+    return `<div class="cap-card${sel?' selected':''}" onclick="toggleCap('${c.id}')" data-name="${c.name}" data-sub="${c.sub}" data-rnc="${c.id}">
+      <div class="cap-icon">${c.icon}</div>
+      <div><div class="cap-name">${capDot(c.type)}${c.name}</div><div class="cap-sub">${c.sub}</div><div class="cap-rnc">${c.id} · ${c.cat}</div></div>
+      <div class="cap-check">${sel?'✓':''}</div>
+    </div>`;
+  }).join('');
+}
+function toggleCap(id) {
+  if (selectedCaps.has(id)) selectedCaps.delete(id);
+  else { const c = RNC_CAPABILITIES.find(x=>x.id===id); selectedCaps.set(id,{cap:c,qty:2,urgency:'immediate'}); }
+  buildCapGrid(); renderSelectedCaps();
+}
+function renderSelectedCaps() {
+  const container = document.getElementById('selectedCapsList');
+  document.getElementById('selCapCount').textContent = selectedCaps.size;
+  container.innerHTML = '';
+  selectedCaps.forEach((data,id) => {
+    const uc = {immediate:'urgency-immediate',h1:'urgency-1h',h4:'urgency-4h'};
+    const ul = {immediate:'IMEDIAT',h1:'ÎN 1H',h4:'ÎN 4H'};
+    container.innerHTML += `<div class="selected-cap-item">
+      <div class="cap-icon" style="font-size:16px">${data.cap.icon}</div>
+      <div style="flex:1"><div style="font-size:12px;font-weight:600">${capDot(data.cap.type)}${data.cap.name}</div><span class="urgency-sel ${uc[data.urgency]}" onclick="cycleUrgency('${id}')">${ul[data.urgency]}</span></div>
+      <div class="cap-qty"><button class="qty-btn" onclick="changeQty('${id}',-1)">−</button><div class="qty-val">${data.qty}</div><button class="qty-btn" onclick="changeQty('${id}',1)">+</button></div>
+      <div class="remove-cap" onclick="removeCap('${id}')">✕</div>
+    </div>`;
+  });
+}
+function changeQty(id,d) { const x = selectedCaps.get(id); if(x){x.qty=Math.max(1,x.qty+d); renderSelectedCaps();} }
+function cycleUrgency(id) { const x=selectedCaps.get(id); if(!x)return; const c=['immediate','h1','h4']; x.urgency=c[(c.indexOf(x.urgency)+1)%3]; renderSelectedCaps(); }
+function removeCap(id) { selectedCaps.delete(id); buildCapGrid(); renderSelectedCaps(); }
+
+// ═══ v4: PERSONALIZED MESSAGES ═══
+function generatePersonalizedMessage(org) {
+  const risk = RISK_LABELS[document.getElementById('evType').value];
+  const locality = document.getElementById('localityName').value;
+  const lat = document.getElementById('lat').value;
+  const lng = document.getElementById('lng').value;
+  const sev = document.getElementById('severity').selectedOptions[0].text;
+
+  // Match org capabilities against selected request
+  const matchedCaps = [];
+  org.caps.forEach(oc => {
+    selectedCaps.forEach((reqData, reqId) => {
+      if (oc.rncId === reqId || oc.name.toLowerCase().includes(reqData.cap.name.split(' ')[0].toLowerCase())) {
+        matchedCaps.push({name: oc.name, qty: Math.min(oc.qty, reqData.qty), type: oc.type, urgency: reqData.urgency});
+      }
+    });
+  });
+
+  let msg = `CERERE URGENTĂ DSU — ${risk}\n`;
+  msg += `Către: ${org.name}\n`;
+  msg += `────────────────────────\n`;
+  msg += `Localizare: ${locality || lat+'°N, '+lng+'°E'}\n`;
+  msg += `Severitate: ${sev}\n\n`;
+
+  if (matchedCaps.length > 0) {
+    msg += `SE SOLICITĂ DE LA ORGANIZAȚIA DVS.:\n`;
+    matchedCaps.forEach(mc => {
+      const typeLabel = CAP_TYPES[mc.type];
+      const urgLabel = mc.urgency==='immediate'?'IMEDIAT':mc.urgency==='h1'?'în 1h':'în 4h';
+      msg += `  • ${mc.name} × ${mc.qty} [${typeLabel}] — ${urgLabel}\n`;
+    });
+  } else {
+    msg += `SE SOLICITĂ SPRIJIN GENERAL conform capabilităților organizației.\n`;
+  }
+
+  msg += `\nPunct întâlnire: ${document.getElementById('accessPoint').value || 'A se stabili'}\n`;
+  msg += `Contact POA: CDT. IONESCU M.\n`;
+  msg += `Confirmați participarea prin răspuns la acest mesaj.`;
+  return msg;
+}
+
+// ═══ STEP 3 ═══
+function buildStep3() {
+  const risk = RISK_LABELS[document.getElementById('evType').value];
+  const sev = document.getElementById('severity').selectedOptions[0].text;
+  const pop = document.getElementById('popAffected').value;
+  const locality = document.getElementById('localityName').value;
+  let totalU = 0; selectedCaps.forEach(d => totalU += d.qty);
+  const accessTags = []; document.querySelectorAll('#accessGrid .access-tag.selected').forEach(t => accessTags.push(t.dataset.val));
+  const restrict = document.getElementById('vehicleRestrict').value;
+  const accessPt = document.getElementById('accessPoint').value;
+
+  document.getElementById('confirmSummary').innerHTML = `<div class="confirm-title">REZUMAT CERERE</div>
+    <div class="confirm-row"><div class="confirm-key">Eveniment</div><div class="confirm-val">${risk}</div></div>
+    <div class="confirm-row"><div class="confirm-key">Localitate</div><div class="confirm-val">${locality||'—'}</div></div>
+    <div class="confirm-row"><div class="confirm-key">Localizare</div><div class="confirm-val">${document.getElementById('lat').value} · ${document.getElementById('lng').value}</div></div>
+    <div class="confirm-row"><div class="confirm-key">Raza intervenție</div><div class="confirm-val">${document.getElementById('radius').value} km</div></div>
+    <div class="confirm-row"><div class="confirm-key">Severitate</div><div class="confirm-val">${sev}</div></div>
+    <div class="confirm-row"><div class="confirm-key">Populație afectată</div><div class="confirm-val">${pop||'—'}</div></div>
+    <div class="confirm-row"><div class="confirm-key">Capabilități solicitate</div><div class="confirm-val">${selectedCaps.size} tipuri · ${totalU} unități</div></div>
+    <div class="confirm-row"><div class="confirm-key">Accesibilitate</div><div class="confirm-val" style="font-size:10px;max-width:400px;text-align:right;line-height:1.5">${accessTags.length?accessTags.join(', '):'Fără restricții'}${restrict!=='Fără restricții speciale'?' · '+restrict:''}</div></div>
+    <div class="confirm-row"><div class="confirm-key">Punct acces</div><div class="confirm-val">${accessPt||'—'}</div></div>`;
+}
+
+function sortPartners(mode) {
+  document.querySelectorAll('.sort-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sort-tab').forEach(t => {
+    if((mode==='proximity'&&t.textContent.includes('Proximitate'))||(mode==='response'&&t.textContent.includes('Timp'))||(mode==='combined'&&t.textContent.includes('combinat'))) t.classList.add('active');
+  });
+  renderPartners(mode);
+}
+function renderPartners(mode) {
+  let sorted = [...REAL_PARTNERS].filter(p => p.dist <= parseInt(document.getElementById('radius').value || 200));
+  if(mode==='proximity') sorted.sort((a,b)=>a.dist-b.dist);
+  else if(mode==='response') sorted.sort((a,b)=>a.respTime-b.respTime);
+  else sorted.sort((a,b)=>(a.dist*0.4+a.respTime*10*0.6)-(b.dist*0.4+b.respTime*10*0.6));
+  const c = document.getElementById('partnerList');
+  c.innerHTML = sorted.map((o,i) => {
+    const rc = o.respTime<=5?'fast':o.respTime<=10?'med':'slow';
+    const sc = mode==='combined'?Math.round(100-(o.dist*0.4+o.respTime*10*0.6)/2):null;
+    const capsHtml = o.caps.map(cap => `${capDot(cap.type)}<span>${cap.name} × ${cap.qty}</span>`).join(' · ');
+    const msgId = 'msg-'+o.id;
+    return `<div class="partner-card" style="flex-wrap:wrap">
+      <div class="partner-rank ${rc}">${i+1}</div>
+      <div class="partner-info">
+        <div class="partner-name">${o.short}<span class="partner-inferred">INFERAT</span></div>
+        <div class="partner-caps">${capsHtml}</div>
+        <div class="partner-msg-toggle" onclick="toggleMsg('${msgId}')">▸ vezi mesaj personalizat</div>
+        <div class="partner-msg" id="${msgId}">${generatePersonalizedMessage(o)}</div>
+      </div>
+      <div class="partner-metrics">
+        <div class="partner-metric"><div class="partner-metric-val">${o.dist} km</div><div class="partner-metric-label">DISTANȚĂ</div></div>
+        <div class="partner-metric"><div class="partner-metric-val" style="color:${o.respTime<=5?'var(--green)':o.respTime<=10?'#b8860b':'var(--red)'}">${o.respTime} min</div><div class="partner-metric-label">TIMP RĂSP.</div></div>
+        ${sc!==null?`<div class="partner-metric"><div class="partner-metric-val" style="color:var(--accent2)">${sc}</div><div class="partner-metric-label">SCOR</div></div>`:''}
+      </div>
+      <button class="partner-contact" onclick="showToast('Contactăm ${o.short}: ${o.phone}','var(--green)')">📞</button>
+    </div>`;
+  }).join('');
+}
+
+function toggleMsg(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+  const toggle = el.previousElementSibling;
+  toggle.textContent = el.classList.contains('open') ? '▾ ascunde mesaj' : '▸ vezi mesaj personalizat';
+}
+
+// ═══ DASHBOARD ═══
+function renderDashKPIs() {
+  const totalCov = computeOverallCoverage();
+  const orgsWithStatus = REAL_PARTNERS.filter(p => DASH_STATUS[p.id] && !cancelledOrgs.has(p.id));
+  const confirmed = orgsWithStatus.filter(p => ['arrived','confirmed','transit'].includes(DASH_STATUS[p.id].status)).length;
+  const arrived = orgsWithStatus.filter(p => DASH_STATUS[p.id].status==='arrived').length;
+  const transit = orgsWithStatus.filter(p => DASH_STATUS[p.id].status==='transit').length;
+  const pending = orgsWithStatus.filter(p => DASH_STATUS[p.id].status==='pending').length;
+  document.getElementById('dashKPIs').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Org. notificate</div><div class="kpi-val" style="color:var(--accent2)">${orgsWithStatus.length}</div><div class="kpi-sub">Layer 0 + 1</div></div>
+    <div class="kpi"><div class="kpi-label">Au confirmat</div><div class="kpi-val" style="color:var(--green)">${confirmed}</div><div class="kpi-sub">${orgsWithStatus.length?Math.round(confirmed/orgsWithStatus.length*100):0}% din total</div></div>
+    <div class="kpi"><div class="kpi-label">În drum</div><div class="kpi-val" style="color:var(--accent2)">${transit}</div><div class="kpi-sub">ETA mediu: 25 min</div></div>
+    <div class="kpi"><div class="kpi-label">Au sosit</div><div class="kpi-val" style="color:var(--purple)">${arrived}</div><div class="kpi-sub">Activi pe teren</div></div>
+    <div class="kpi"><div class="kpi-label">Fără răspuns</div><div class="kpi-val" style="color:var(--yellow)">${pending}</div><div class="kpi-sub">Escaladare manuală</div></div>
+    <div class="kpi"><div class="kpi-label">Acoperire cerere</div><div class="kpi-val" style="color:${totalCov>=70?'var(--green)':totalCov>=40?'var(--yellow)':'var(--red)'}">${totalCov}%</div><div class="kpi-sub">actualizat în timp real</div></div>`;
+}
+
+let currentDashFilter = 'toate';
+function dashFilter(f) {
+  currentDashFilter = f;
+  document.querySelectorAll('#dashFilters .filter-btn').forEach(b => {
+    b.classList.toggle('active',
+      (f==='toate'&&b.textContent==='TOATE')||(f==='activ'&&b.textContent==='ACTIVE')||
+      (f==='transit'&&b.textContent.includes('DRUM'))||(f==='pending'&&b.textContent.includes('RĂSPUNS'))
+    );
+  });
+  renderDashTable(currentDashSort);
+}
+
+let currentDashSort = 'dist';
+function dashTableSort(mode) {
+  currentDashSort = mode;
+  document.querySelectorAll('.table-sort-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.table-sort-tab').forEach(b => {
+    if((mode==='dist'&&b.textContent==='DISTANȚĂ')||(mode==='resp'&&b.textContent.includes('RĂSPUNS'))||(mode==='eta'&&b.textContent==='ETA'))
+      b.classList.add('active');
+  });
+  renderDashTable(mode);
+}
+
+function renderDashTable(sortMode) {
+  let orgs = REAL_PARTNERS.filter(p => DASH_STATUS[p.id] && !cancelledOrgs.has(p.id)).map(p => ({...p, ...DASH_STATUS[p.id]}));
+  if (currentDashFilter !== 'toate') orgs = orgs.filter(o => o.filter === currentDashFilter);
+  if (sortMode==='dist') orgs.sort((a,b)=>a.dist-b.dist);
+  else if (sortMode==='resp') orgs.sort((a,b)=>(a.respTime||999)-(b.respTime||999));
+  else if (sortMode==='eta') {
+    orgs.sort((a,b) => {
+      const ae = a.eta==='SOSIT'?0:a.eta==='—'?999:parseInt(a.eta);
+      const be = b.eta==='SOSIT'?0:b.eta==='—'?999:parseInt(b.eta);
+      return ae-be;
+    });
+  }
+  const table = document.getElementById('orgTable');
+  table.innerHTML = `<div class="org-row org-row-header"><div>Organizație</div><div>Dist.</div><div>Răsp.</div><div>Capabilități</div><div>ETA</div><div>Status</div><div></div></div>`;
+  const stClasses = {arrived:'st-arrived',confirmed:'st-confirmed',transit:'st-transit',pending:'st-pending',declined:'st-declined'};
+  const etaColors = {arrived:'var(--purple)',confirmed:'var(--text)',transit:'var(--accent2)',pending:'var(--yellow)',declined:'var(--red)'};
+  const respColors = r => r===null?'var(--yellow)':r<=5?'var(--green)':r<=10?'var(--text2)':'var(--red)';
+  orgs.forEach(o => {
+    const capsHtml = o.caps.map(c => `<span style="display:inline-flex;align-items:center;gap:2px">${capDot(c.type)}${c.name} × ${c.qty}</span>`).join('<br>');
+    const showCancel = o.status==='pending'||o.status==='transit'||o.status==='confirmed';
+    table.innerHTML += `<div class="org-row">
+      <div class="org-name">${o.short}<br><span style="font-size:8px;color:var(--text3);font-family:var(--mono)">INFERAT</span></div>
+      <div class="org-dist">${o.dist} km</div>
+      <div class="org-resp-time" style="color:${respColors(o.respTime)}">${o.respTime} min</div>
+      <div class="org-cap">${capsHtml}</div>
+      <div class="org-eta" style="color:${etaColors[o.status]}">${o.eta}</div>
+      <div><span class="org-status-badge ${stClasses[o.status]}">${o.statusLabel}</span></div>
+      <div>
+        <button class="org-contact-btn" onclick="showToast('📞 ${o.phone}','var(--green)')">📞</button>
+        ${showCancel?`<button class="org-cancel-btn" onclick="cancelOrgRequest('${o.id}')">✕</button>`:''}
+      </div>
+    </div>`;
+  });
+}
+
+// ═══ v4: COVERAGE COMPUTATION ═══
+function computeOverallCoverage() {
+  let totalNeeded = 0, totalArrived = 0;
+  COVERAGE_ITEMS.forEach(item => {
+    totalNeeded += item.needed;
+    totalArrived += Math.min(item.arrived, item.needed);
+  });
+  return totalNeeded > 0 ? Math.round(totalArrived / totalNeeded * 100) : 0;
+}
+
+function renderCoverageDetail() {
+  const container = document.getElementById('coverageDetail');
+  const totalCov = computeOverallCoverage();
+  document.getElementById('coverageTotal').textContent = totalCov + '%';
+  document.getElementById('coverageTotal').style.color = totalCov >= 70 ? 'var(--green)' : totalCov >= 40 ? 'var(--yellow)' : 'var(--red)';
+
+  container.innerHTML = COVERAGE_ITEMS.map(item => {
+    const pct = Math.round(Math.min(item.arrived / item.needed, 1) * 100);
+    const barColor = pct >= 80 ? 'cov-green' : pct >= 40 ? 'cov-yellow' : 'cov-red';
+    return `<div class="cap-cov-item">
+      <div class="cap-cov-header"><span class="cap-cov-name">${capDot(item.type)}${item.name}</span><span class="cap-cov-val">${item.arrived} / ${item.needed}</span></div>
+      <div class="cov-bar"><div class="cov-fill ${barColor}" style="width:${pct}%"></div></div>
+      <div class="cov-detail">
+        <span class="cov-active">● teren: ${item.arrived}</span>
+        <span class="cov-transit">● drum: ${item.transit}</span>
+        <span class="cov-passive">○ pasiv: ${item.passive}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// v4: Active vs Passive sidebar
+function renderActivePassive() {
+  const container = document.getElementById('capActivePassive');
+  const byType = {};
+  COVERAGE_ITEMS.forEach(item => {
+    const t = item.type;
+    if (!byType[t]) byType[t] = {active:0, passive:0, transit:0};
+    byType[t].active += item.arrived;
+    byType[t].passive += item.passive;
+    byType[t].transit += item.transit;
+  });
+  const typeLabels = {cap:'Capabilități',mat:'Materiale',srv:'Servicii',exp:'Expertiză'};
+  container.innerHTML = Object.keys(byType).map(t => `<div class="cap-status-row">
+    <span style="display:flex;align-items:center;gap:4px">${capDot(t,true)}<span style="font-weight:500">${typeLabels[t]||t}</span></span>
+    <span class="cap-status-active">● ${byType[t].active} active</span>
+    <span style="color:var(--accent2);font-family:var(--mono);font-size:10px">↦ ${byType[t].transit} drum</span>
+    <span class="cap-status-passive">○ ${byType[t].passive} pasive</span>
+  </div>`).join('');
+}
+
+// ═══ CERERE ACTIVĂ ═══
+function renderActiveOrgCards() {
+  const c = document.getElementById('activeOrgCards');
+  const borderColors = {arrived:'rgba(63,185,80,0.4)',confirmed:'rgba(63,185,80,0.3)',transit:'rgba(121,192,255,0.4)',pending:'rgba(227,179,65,0.3)',declined:'rgba(248,81,73,0.3)'};
+  const stClasses = {arrived:'st-arrived',confirmed:'st-confirmed',transit:'st-transit',pending:'st-pending',declined:'st-declined'};
+  const orgs = REAL_PARTNERS.filter(p => DASH_STATUS[p.id] && !cancelledOrgs.has(p.id));
+  c.innerHTML = orgs.map(o => {
+    const s = DASH_STATUS[o.id];
+    const showCancel = s.status==='pending'||s.status==='transit'||s.status==='confirmed';
+    const capsHtml = o.caps.map(cap => `${capDot(cap.type)}${cap.name} × ${cap.qty}`).join(' · ');
+    return `<div style="background:var(--bg2);border:1px solid ${borderColors[s.status]};border-radius:6px;padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:12px;font-weight:600">${o.short}<span style="font-size:7px;color:var(--text3);margin-left:4px;font-family:var(--mono)">INFERAT</span></div>
+        <span class="org-status-badge ${stClasses[s.status]}">${s.statusLabel}</span>
+      </div>
+      <div style="font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.5">${capsHtml}</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:6px">${o.dist} km · Timp răspuns: ${o.respTime} min</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:10px;color:${s.status==='arrived'?'var(--green)':s.status==='transit'?'var(--accent2)':s.status==='pending'?'var(--yellow)':'var(--text2)'}">${s.status==='arrived'?'● SOSIT':s.status==='transit'?'↦ ETA '+s.eta:s.status==='pending'?'⏱ Fără răspuns':s.eta}</div>
+        <div style="display:flex;gap:4px">
+          <button class="org-contact-btn" onclick="showToast('📞 ${o.phone}','var(--green)')">📞</button>
+          ${showCancel?`<button class="org-cancel-btn" onclick="cancelOrgRequest('${o.id}')">✕ ANULEAZĂ</button>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Update KPIs
+  const confirmed = orgs.filter(p => ['arrived','confirmed','transit'].includes(DASH_STATUS[p.id].status)).length;
+  document.getElementById('activeKpiNotif').textContent = orgs.length;
+  document.getElementById('activeKpiConf').textContent = confirmed;
+  document.getElementById('activeKpiConfPct').textContent = orgs.length ? Math.round(confirmed/orgs.length*100)+'%' : '0%';
+  document.getElementById('activeKpiCov').textContent = computeOverallCoverage()+'%';
+}
+
+function renderActiveCoverage() {
+  const container = document.getElementById('activeCoverageDetail');
+  container.innerHTML = COVERAGE_ITEMS.map(item => {
+    const pct = Math.round(Math.min(item.arrived / item.needed, 1) * 100);
+    const barColor = pct >= 80 ? 'cov-green' : pct >= 40 ? 'cov-yellow' : 'cov-red';
+    return `<div class="cap-cov-item" style="margin-bottom:10px">
+      <div class="cap-cov-header"><span style="font-size:11px;font-weight:500;color:var(--text);display:flex;align-items:center">${capDot(item.type)}${item.name}</span><span style="font-family:var(--mono);font-size:10px;color:var(--text2)">${item.arrived}/${item.needed}</span></div>
+      <div class="cov-bar"><div class="cov-fill ${barColor}" style="width:${pct}%"></div></div>
+      <div style="display:flex;gap:8px;margin-top:2px;font-size:8px;font-family:var(--mono)">
+        <span style="color:var(--green)">● teren: ${item.arrived}</span>
+        <span style="color:var(--accent2)">↦ drum: ${item.transit}</span>
+        <span style="color:var(--text3)">○ pasiv: ${item.passive}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══ v4: CANCEL PER ORG ═══
+function cancelOrgRequest(orgId) {
+  const org = REAL_PARTNERS.find(p => p.id === orgId);
+  cancelledOrgs.add(orgId);
+  showToast(`Cerere anulată pentru ${org.short}. Organizația a fost notificată.`, 'var(--red)');
+  // Re-render wherever needed
+  renderDashTable(currentDashSort);
+  renderDashKPIs();
+  renderActiveOrgCards();
+  renderActiveCoverage();
+}
+
+// ═══ CNCCI ═══
+function renderCncciCapStatus() {
+  const container = document.getElementById('cncciCapStatus');
+  const items = [
+    {name:'Ambarcațiuni',type:'cap',active:6,passive:28},
+    {name:'Pompe & hidraulice',type:'cap',active:12,passive:45},
+    {name:'Medical',type:'srv',active:8,passive:32},
+    {name:'Utilaje grele',type:'cap',active:3,passive:18},
+    {name:'Transport',type:'cap',active:9,passive:41},
+    {name:'Adăpost & logistică',type:'mat',active:15,passive:67},
+    {name:'Comunicații',type:'cap',active:6,passive:22},
+    {name:'Căutare-salvare',type:'srv',active:4,passive:15},
+    {name:'Expertiză',type:'exp',active:3,passive:12},
+  ];
+  container.innerHTML = items.map(item => `<div class="cap-status-row">
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px">${capDot(item.type)}${item.name}</span>
+    <span class="cap-status-active">${item.active} active</span>
+    <span class="cap-status-passive">${item.passive} pasive</span>
+  </div>`).join('');
+}
+
+function renderCncciTopOrgs() {
+  const top = [...REAL_PARTNERS].sort((a,b) => a.respTime - b.respTime).slice(0, 5);
+  document.getElementById('cncciTopOrgs').innerHTML = top.map((o,i) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:11px">
+    <span style="font-weight:500">${i+1}. ${o.short}</span>
+    <span style="font-family:var(--mono);color:var(--green)">${o.respTime} min</span>
+  </div>`).join('');
+}
+
+// ═══ SUBMIT & ESCALADE ═══
+function submitCerere() {
+  submitCount++;
+  const btn = document.querySelector('.submit-btn');
+  if (submitCount === 1) { btn.textContent = '⚡ CONFIRMĂ — TAP ÎNCĂ O DATĂ'; btn.style.background = '#e3b341'; return; }
+  showToast('✓ Cerere trimisă — mesaje personalizate trimise către fiecare organizație','var(--green)');
+  navigateTo('active');
+  submitCount = 0; btn.textContent = '⚡ TRIMITE CEREREA — NOTIFICĂ ORGANIZAȚII (mesaje personalizate)'; btn.style.background = '#f85149';
+}
+
+function startCountdown() {
+  clearInterval(countdownInterval);
+  countdownSec = 900;
+  timerPaused = false;
+  countdownInterval = setInterval(() => {
+    if (timerPaused) return;
+    countdownSec--;
+    if (countdownSec <= 0) { clearInterval(countdownInterval); countdownSec = 0; }
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(countdownSec/60).toString().padStart(2,'0');
+  const s = (countdownSec%60).toString().padStart(2,'0');
+  const v = m+':'+s;
+  ['countdown','countdown2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = v;
+      el.style.color = timerPaused ? 'var(--text3)' : countdownSec < 60 ? 'var(--red)' : 'var(--yellow)';
+      el.classList.toggle('paused', timerPaused);
+    }
+  });
+  ['countdownSub','countdownSub2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = timerPaused ? 'TIMER OPRIT — apasă pentru a relua' : 'Escaladare manuală disponibilă';
+  });
+}
+
+// v4: Toggle timer pause
+function toggleTimer() {
+  timerPaused = !timerPaused;
+  ['pauseBtn','pauseBtn2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = timerPaused ? '▶ PORNEȘTE TIMER' : '⏸ OPREȘTE TIMER';
+      el.classList.toggle('resumed', timerPaused);
+    }
+  });
+  updateTimerDisplay();
+  showToast(timerPaused ? 'Timer oprit manual. Escaladarea nu va avea loc automat.' : 'Timer reluat.', timerPaused ? 'var(--yellow)' : 'var(--green)');
+}
+
+function escaladeNow() {
+  showToast('⚡ ESCALADARE LAYER 1 — organizații suplimentare notificate','var(--yellow)');
+  countdownSec = 900;
+  timerPaused = false;
+  ['pauseBtn','pauseBtn2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = '⏸ OPREȘTE TIMER'; el.classList.remove('resumed'); }
+  });
+}
+
+function cancelCerere() {
+  clearInterval(countdownInterval);
+  timerPaused = false;
+  showToast('Cerere anulată. Toate organizațiile au fost notificate.','var(--red)');
+  ['countdown','countdown2'].forEach(id => { const el=document.getElementById(id); if(el){el.textContent='00:00'; el.style.color='var(--red)'; el.classList.remove('paused');} });
+}
+
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.borderColor = color; t.style.color = color;
+  t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// Auto-detect locality on load
+document.addEventListener('DOMContentLoaded', () => { generateDescription(); });
+</script>
+</body>
+</html>
